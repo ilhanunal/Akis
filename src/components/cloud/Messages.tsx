@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ImagePlus, Loader2, SendHorizontal, Trash2 } from 'lucide-react'
 import type { Message } from '../../types'
 import { SHARED, otherThan, personOf } from '../../lib/cloud/config'
@@ -13,6 +13,7 @@ import { useUI } from '../../store/ui'
 import { Lightbox } from '../images/Lightbox'
 import { imageFiles } from '../images/ImagePicker'
 import { markMessagesSeen } from '../../lib/useUnread'
+import { useIsPhone } from '../../lib/useMedia'
 
 /** How many of today's messages show before "earlier messages". */
 const VISIBLE = 5
@@ -74,10 +75,13 @@ function useTabBarHeight(on: boolean) {
 
 /**
  * Today's messages between the two of you. Each new day starts empty: older messages are deleted.
- * `docked`: on a phone the box for writing stays at the bottom of the screen, like a chat.
+ * On a computer the last five show. With `docked` on a phone it works like a chat app: every message
+ * of the day in a list that scrolls up, the newest at the bottom, above a box fixed to the bottom.
  */
 export function Messages({ me, docked = false }: { me: string; docked?: boolean }) {
-  const barHeight = useTabBarHeight(docked)
+  const isPhone = useIsPhone()
+  const chat = docked && isPhone
+  const barHeight = useTabBarHeight(chat)
   const messages = useTodaysMessages()
   const other = otherThan(me)
   const [draft, setDraft] = useState('')
@@ -86,18 +90,54 @@ export function Messages({ me, docked = false }: { me: string; docked?: boolean 
   const [viewing, setViewing] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const listRef = useRef<HTMLUListElement>(null)
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const composerRef = useRef<HTMLDivElement>(null)
+  /** In the chat: whether the list is scrolled to the bottom, so new messages and photos keep it there. */
+  const atBottom = useRef(true)
+  const [chatHeight, setChatHeight] = useState<number>()
   const toast = useUI((s) => s.toast)
-  const hidden = showAll ? 0 : Math.max(0, messages.length - VISIBLE)
+  const hidden = showAll || chat ? 0 : Math.max(0, messages.length - VISIBLE)
   const shown = messages.slice(hidden)
 
   // Keep the newest message in view as they arrive; whatever is on screen counts as read.
   useEffect(() => {
-    const el = listRef.current
+    const el = chat ? scrollRef.current : listRef.current
     if (el) el.scrollTop = el.scrollHeight
-    // With the box docked the page itself scrolls: bring the newest message above it.
-    if (docked && messages.length) window.scrollTo({ top: document.documentElement.scrollHeight })
+    atBottom.current = true
     markMessagesSeen()
-  }, [messages.length])
+  }, [messages.length, chat])
+
+  // The chat fills the screen from its top down to the box for writing.
+  useLayoutEffect(() => {
+    if (!chat) return
+    const fit = () => {
+      const el = scrollRef.current
+      const box = composerRef.current
+      if (!el || !box) return
+      const top = el.getBoundingClientRect().top + window.scrollY
+      setChatHeight(Math.max(160, window.innerHeight - top - barHeight - box.offsetHeight - 8))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    if (composerRef.current) ro.observe(composerRef.current)
+    window.addEventListener('resize', fit)
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('resize', fit)
+    }
+  }, [chat, barHeight])
+
+  // Photos load after their bubble is drawn: stay at the bottom while they do.
+  useEffect(() => {
+    if (!chat || !innerRef.current) return
+    const ro = new ResizeObserver(() => {
+      const el = scrollRef.current
+      if (el && atBottom.current) el.scrollTop = el.scrollHeight
+    })
+    ro.observe(innerRef.current)
+    return () => ro.disconnect()
+  }, [chat])
 
   const post = (text: string, image?: string) => {
     const m: Message = { id: uid(), text, by: me, createdAt: new Date().toISOString(), ...(image ? { image } : {}) }
@@ -125,7 +165,7 @@ export function Messages({ me, docked = false }: { me: string; docked?: boolean 
   }
 
   return (
-    <section aria-labelledby="messages" className={`border-t border-ink pt-3 ${docked ? 'max-md:pb-16' : ''}`}>
+    <section aria-labelledby="messages" className="border-t border-ink pt-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="messages" className="label">
           Bugünün mesajları
@@ -144,7 +184,30 @@ export function Messages({ me, docked = false }: { me: string; docked?: boolean 
         </button>
       )}
 
-      {messages.length === 0 ? (
+      {chat ? (
+        <div
+          ref={scrollRef}
+          style={{ height: chatHeight }}
+          onScroll={(e) => {
+            const el = e.currentTarget
+            atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+          }}
+          className="mt-2 flex flex-col overflow-y-auto overscroll-contain"
+        >
+          {/* Pushes a short conversation down, so it starts just above the box like in a chat app. */}
+          <div ref={innerRef} className="mt-auto pb-1">
+            {messages.length === 0 ? (
+              <p className="py-3 text-center text-sm text-muted">Bugün henüz mesaj yok. {other.to} bir şey yaz.</p>
+            ) : (
+              <ul className="space-y-1.5">
+                {shown.map((m) => (
+                  <Bubble key={m.id} m={m} me={me} onOpen={setViewing} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      ) : messages.length === 0 ? (
         <p className="py-3 text-sm text-muted">Bugün henüz mesaj yok. {other.to} bir şey yaz.</p>
       ) : (
         <ul ref={listRef} className={`mt-2 space-y-1.5 ${showAll ? 'max-h-96 overflow-y-auto pr-1' : ''}`}>
@@ -155,11 +218,12 @@ export function Messages({ me, docked = false }: { me: string; docked?: boolean 
       )}
 
       <div
-        className={docked ? 'max-md:fixed max-md:inset-x-0 max-md:z-20 max-md:border-t max-md:border-line max-md:bg-bg/95 max-md:px-3 max-md:py-2' : ''}
-        style={docked ? { bottom: barHeight } : undefined}
+        ref={composerRef}
+        className={chat ? 'fixed inset-x-0 z-20 border-t border-line bg-bg/95 px-3 py-2' : ''}
+        style={chat ? { bottom: barHeight } : undefined}
       >
       <div
-        className={`mt-3 flex items-end gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 focus-within:border-accent ${docked ? 'max-md:mt-0' : ''}`}
+        className={`flex items-end gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 focus-within:border-accent ${chat ? '' : 'mt-3'}`}
         onPaste={(e) => {
           const [file] = imageFiles(e.clipboardData)
           if (file) {
