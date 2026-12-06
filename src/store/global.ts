@@ -1,15 +1,16 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import type { ActivityEvent, Answer, Message } from '../types'
+import type { ActivityEvent, Answer, Message, SpecialDay } from '../types'
 import { dayKey } from '../lib/dates'
+import { specialToday, type TodaySpecial } from '../lib/specialDays'
 
-export type GlobalKind = 'event' | 'note' | 'answer'
+export type GlobalKind = 'event' | 'note' | 'answer' | 'special'
 
 export interface GlobalRow {
   id: string
   workspace: string
   kind: GlobalKind
-  data: ActivityEvent | Message | Answer
+  data: ActivityEvent | Message | Answer | SpecialDay
 }
 
 // Data read across workspaces, kept apart from the open workspace's stores: both people's history
@@ -82,4 +83,23 @@ export function useAnswers(date: string) {
 export function useAllAnswers() {
   const rows = useGlobal((s) => s.rows)
   return useMemo(() => Object.values(rows).filter((r) => r.kind === 'answer').map((r) => r.data as Answer), [rows])
+}
+
+/** Both people's special days, soonest first. */
+export function useSpecialDays() {
+  const rows = useGlobal((s) => s.rows)
+  return useMemo(
+    () =>
+      Object.values(rows)
+        .filter((r) => r.kind === 'special')
+        .map((r) => r.data as SpecialDay),
+    [rows],
+  )
+}
+
+/** The special day falling on today, if there is one. */
+export function useTodaySpecial(): TodaySpecial | null {
+  const days = useSpecialDays()
+  const today = dayKey()
+  return useMemo(() => specialToday(days, today), [days, today])
 }

@@ -2,7 +2,8 @@ import { useCloud } from '../store/cloud'
 import type { SkyState } from '../lib/sky'
 import { useSky } from '../lib/useSky'
 import { PageHeader } from '../components/common/PageHeader'
-import { ConstellationPath, DayStrip, FreezeNote, SkyHero, SkyStats, TodayParts } from '../components/stars/SkyParts'
+import { ConstellationPath, DayStrip, FreezeNote, SkyArchive, SkyHero, SkyStats, TodayParts } from '../components/stars/SkyParts'
+import { SpecialBanner } from '../components/stars/SpecialDays'
 import { DayQuestion } from '../components/stars/DayQuestion'
 
 /** The shared streak as a night sky, the question of the day, and the road of constellations ahead. */
@@ -30,6 +31,7 @@ export function StarsBody({ sky, me }: { sky: SkyState; me: string }) {
   return (
     <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
       <div className="min-w-0 max-lg:contents lg:space-y-8">
+        <SpecialBanner className="max-lg:order-0" />
         <SkyHero sky={sky} />
         <div className="max-lg:order-4">
           <SkyStats sky={sky} />
@@ -39,6 +41,12 @@ export function StarsBody({ sky, me }: { sky: SkyState; me: string }) {
             Takımyıldızı yolu
           </h2>
           <ConstellationPath sky={sky} />
+        </section>
+        <section aria-labelledby="archive" className="max-lg:order-7">
+          <h2 id="archive" className="label mb-2">
+            Arşiv gökyüzü
+          </h2>
+          <SkyArchive sky={sky} />
         </section>
       </div>
       <aside className="max-lg:contents lg:space-y-8">

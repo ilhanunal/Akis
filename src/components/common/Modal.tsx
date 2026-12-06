@@ -6,7 +6,7 @@ interface Props {
   children: ReactNode
   label: string
   className?: string
-  align?: 'center' | 'top'
+  align?: 'center' | 'top' | 'bottom'
 }
 
 export function Modal({ onClose, children, label, className = '', align = 'center' }: Props) {
@@ -26,7 +26,11 @@ export function Modal({ onClose, children, label, className = '', align = 'cente
   return createPortal(
     <div
       className={`fixed inset-0 z-40 flex justify-center bg-ink/25 p-4 ${
-        align === 'top' ? 'items-start max-md:px-2 max-md:pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-[12vh]' : 'items-center'
+        align === 'top'
+          ? 'items-start max-md:px-2 max-md:pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-[12vh]'
+          : align === 'bottom'
+            ? 'items-end max-md:px-0 max-md:pb-0'
+            : 'items-center'
       }`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()

@@ -18,9 +18,10 @@ import { useUI } from '../../store/ui'
 import { Column } from './Column'
 import { FlowBar } from './FlowBar'
 import { TaskCardBody } from './TaskCard'
-import { liftFeedback, useDragSensors } from '../../lib/dnd'
+import { liftFeedback, markDragEnd, useDragSensors } from '../../lib/dnd'
 import { useIsPhone } from '../../lib/useMedia'
 import { STATUS_DOT } from './Column'
+import { TaskSheet } from './TaskSheet'
 
 type Columns = Record<Status, string[]>
 
@@ -53,6 +54,7 @@ export function Board({ filter, defaults, showFlow = true }: Props) {
   const [columns, setColumns] = useState<Columns>(() => toColumns(tasks))
   const [activeId, setActiveId] = useState<string | null>(null)
   const [justDoneId, setJustDoneId] = useState<string | null>(null)
+  const [sheetId, setSheetId] = useState<string | null>(null)
   const startStatus = useRef<Status | null>(null)
   const columnsRef = useRef(columns)
   columnsRef.current = columns
@@ -128,6 +130,7 @@ export function Board({ filter, defaults, showFlow = true }: Props) {
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     const id = String(active.id)
+    markDragEnd()
     setActiveId(null)
     if (!over) {
       setColumns(toColumns(tasks))
@@ -135,6 +138,11 @@ export function Board({ filter, defaults, showFlow = true }: Props) {
     }
     const col = findColumn(id)
     if (!col) return
+    // On a phone, a long press that ends where it started opens the move menu.
+    if (phone && over.id === active.id && col === startStatus.current) {
+      setSheetId(id)
+      return
+    }
     let next = columns
     const from = columns[col].indexOf(id)
     const to = columns[col].indexOf(String(over.id))
@@ -203,6 +211,7 @@ export function Board({ filter, defaults, showFlow = true }: Props) {
             ))}
           </div>
         )}
+        {phone && <p className="-mt-1 mb-2 text-xs text-faint">Kartı basılı tutup bırak: taşıma menüsü açılır.</p>}
         <div className={phone ? '' : 'grid grid-cols-3 gap-3'}>
           {(phone ? [shown] : STATUSES).map((s) => (
             <Column
@@ -214,6 +223,7 @@ export function Board({ filter, defaults, showFlow = true }: Props) {
             />
           ))}
         </div>
+        {sheetId && byId.get(sheetId) && <TaskSheet task={byId.get(sheetId)!} onClose={() => setSheetId(null)} />}
         <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }}>
           {active ? <TaskCardBody task={active} overlay /> : null}
         </DragOverlay>

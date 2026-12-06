@@ -42,6 +42,7 @@ const DashboardView = lazy(() => import('./views/DashboardView').then((m) => ({ 
 const StarsView = lazy(() => import('./views/StarsView').then((m) => ({ default: m.StarsView })))
 const MessagesView = lazy(() => import('./views/MessagesView').then((m) => ({ default: m.MessagesView })))
 const ImagesView = lazy(() => import('./views/ImagesView').then((m) => ({ default: m.ImagesView })))
+const ShareView = lazy(() => import('./views/ShareView').then((m) => ({ default: m.ShareView })))
 const SkyPreview = import.meta.env.DEV ? lazy(() => import('./views/SkyPreview').then((m) => ({ default: m.SkyPreview }))) : null
 
 function Layout() {
@@ -113,11 +114,12 @@ export default function App() {
           <Route path="takvim" element={<CalendarView />} />
           <Route path="aliskanliklar" element={<HabitsView />} />
           <Route path="ilerleme" element={<DashboardView />} />
-          <Route path="ayarlar" element={<SettingsView />} />
+          <Route path="ayarlar/:section?" element={<SettingsView />} />
           {cloudEnabled && <Route path="yildizlar" element={<StarsView />} />}
           {cloudEnabled && <Route path="mesajlar" element={<MessagesView />} />}
           <Route path="bahce" element={<Navigate to="/yildizlar" replace />} />
           <Route path="gorseller" element={<ImagesView />} />
+          <Route path="paylas" element={<ShareView />} />
           {SkyPreview && <Route path="onizleme/yildizlar" element={<SkyPreview />} />}
           <Route path="sayfa/:id" element={<PageView />} />
           <Route path="*" element={<TodayView />} />

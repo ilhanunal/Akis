@@ -7,6 +7,8 @@ export interface Subtask {
   done: boolean
 }
 
+export type Repeat = 'daily' | 'weekdays' | 'weekly' | 'monthly'
+
 export interface Task {
   id: string
   title: string
@@ -22,6 +24,10 @@ export interface Task {
   completedAt?: string
   /** Images from the library (ImageAsset ids); the first one is the card's cover on the board. */
   images?: string[]
+  /** Comes back when finished: a copy with the next date is added. */
+  repeat?: Repeat
+  /** The copy made when this one was finished, so finishing it again doesn't make another. */
+  nextId?: string
 }
 
 export interface Page {
@@ -71,6 +77,16 @@ export interface Answer {
   date: string // YYYY-MM-DD
   by: string
   text: string
+  createdAt: string
+}
+
+/** A day that matters to both, such as an anniversary: the sky celebrates it. */
+export interface SpecialDay {
+  id: string
+  title: string
+  date: string // YYYY-MM-DD; with `yearly`, only month and day count after the first year
+  yearly: boolean
+  by: string
   createdAt: string
 }
 

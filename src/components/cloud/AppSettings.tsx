@@ -13,23 +13,19 @@ import {
 } from '../../lib/cloud/push'
 import type { PushDevice } from '../../lib/cloud/people'
 import { useUI } from '../../store/ui'
-import { SettingsRow } from '../common/SettingsRow'
 
 const btn = 'flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium disabled:opacity-50'
 
 /** How to put Akış on the home screen, for whichever phone or browser this is. */
-export function InstallRow() {
+export function InstallPanel() {
   const canPrompt = useCanPromptInstall()
   const toast = useUI((s) => s.toast)
-  if (isStandalone())
-    return <SettingsRow id="uygulama" title="Telefona yükle" description="Akış şu an uygulama olarak açık." />
+  if (isStandalone()) return <p className="text-sm text-muted">Akış şu an uygulama olarak açık; ayrıca bir şey yapman gerekmiyor.</p>
 
   return (
-    <SettingsRow
-      id="uygulama"
-      title="Telefona yükle"
-      description={
-        isIOS() ? (
+    <div className="space-y-4">
+      <div className="text-sm text-muted">
+        {isIOS() ? (
           <ol className="mt-1 list-decimal space-y-1 pl-5">
             <li>
               Bu sayfayı <strong>Safari</strong>'de aç.
@@ -49,22 +45,24 @@ export function InstallRow() {
             Tarayıcının menüsünden (<strong>⋮</strong>) <strong>Uygulamayı yükle</strong> ya da <strong>Ana ekrana ekle</strong>'yi seç.
             Telefonda Chrome önerilir.
           </>
-        )
-      }
-    >
+        )}
+      </div>
       {canPrompt && (
         <button
           onClick={async () => {
             if (await promptInstall()) toast('Akış ana ekrana eklendi')
           }}
-          className={`${btn} bg-accent text-accent-ink`}
+          className={`${btn} w-fit bg-accent text-accent-ink`}
         >
           <Download className="size-4" /> Ana ekrana ekle
         </button>
       )}
-    </SettingsRow>
+    </div>
   )
 }
+
+/** One word for the settings list: is Akış already on the home screen? */
+export const installSummary = () => (isStandalone() ? 'Yüklü' : '')
 
 const PREF_LABELS: [keyof PushPrefs, string][] = [
   ['notes', 'Yeni mesaj gelince'],
@@ -73,7 +71,7 @@ const PREF_LABELS: [keyof PushPrefs, string][] = [
 ]
 
 /** Push notifications for this device: switch on or off, and which kinds. */
-export function NotificationsRow() {
+export function NotificationsPanel() {
   const toast = useUI((s) => s.toast)
   const [device, setDevice] = useState<PushDevice | null>(null)
   const [loading, setLoading] = useState(true)
@@ -104,15 +102,16 @@ export function NotificationsRow() {
   }
 
   let description: React.ReactNode = "Mesaj gelince, dürtüldüğünde ve akşam 21:00'de (yapılmamış alışkanlık varsa) bu cihaza bildirim gelir."
-  if (iosBrowser) description = "iPhone'da bildirimler için önce Akış'ı ana ekrana ekleyip oradan açman gerekiyor (yukarıdaki adımlar)."
+  if (iosBrowser) description = "iPhone'da bildirimler için önce Akış'ı ana ekrana ekleyip oradan açman gerekiyor (Ayarlar → Telefona yükle)."
   else if (!supported) description = 'Bu tarayıcı bildirimleri desteklemiyor.'
   else if (denied)
     description = 'Bu cihazda Akış için bildirim izni kapalı. Telefonun ayarlarından ya da tarayıcının site ayarlarından açabilirsin.'
 
   return (
-    <SettingsRow id="bildirimler" title="Bildirimler" description={description}>
+    <div className="space-y-4">
+      <p className="text-sm text-muted">{description}</p>
       {supported && !iosBrowser && !denied && !loading && (
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:items-end">
+        <div className="flex flex-col gap-4">
           <button
             role="switch"
             aria-checked={!!device}
@@ -130,9 +129,10 @@ export function NotificationsRow() {
                 }
               })
             }
-            className={`relative h-6 w-11 shrink-0 self-end rounded-full transition-colors ${device ? 'bg-accent' : 'bg-line'}`}
+            className="flex items-center justify-between gap-4 rounded-lg border border-line px-4 py-3 text-left"
           >
-            <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-surface shadow-sm transition-transform ${device ? 'translate-x-5' : ''}`} />
+            <span className="font-medium">Bu cihazda bildirimler</span>
+            <Switch on={!!device} />
           </button>
           {device && (
             <>
@@ -163,7 +163,7 @@ export function NotificationsRow() {
                     toast('Deneme bildirimi gönderildi')
                   })
                 }
-                className={`${btn} border border-line hover:bg-sunken`}
+                className={`${btn} self-start border border-line hover:bg-sunken`}
               >
                 <BellRing className="size-4" /> Deneme bildirimi gönder
               </button>
@@ -176,7 +176,16 @@ export function NotificationsRow() {
           )}
         </div>
       )}
-    </SettingsRow>
+    </div>
+  )
+}
+
+/** The look of an on/off switch; the button around it does the work. */
+export function Switch({ on }: { on: boolean }) {
+  return (
+    <span aria-hidden className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? 'bg-accent' : 'bg-line'}`}>
+      <span className={`absolute left-0.5 top-0.5 size-5 rounded-full bg-surface shadow-sm transition-transform ${on ? 'translate-x-5' : ''}`} />
+    </span>
   )
 }
 

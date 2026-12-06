@@ -1,12 +1,13 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { CalendarDays, ListChecks } from 'lucide-react'
+import { CalendarDays, ListChecks, Repeat } from 'lucide-react'
 import type { Task } from '../../types'
 import { dueLabel, isOverdue } from '../../lib/dates'
 import { usePages } from '../../store/pages'
 import { useUI } from '../../store/ui'
 import { useImages } from '../../store/images'
 import { LibraryImage } from '../images/LibraryImage'
+import { justDragged } from '../../lib/dnd'
 
 interface BodyProps {
   task: Task
@@ -42,6 +43,7 @@ export function TaskCardBody({ task, dragging, overlay, justDone, footer }: Body
             <span className={`inline-flex items-center gap-1 ${overdue ? 'font-medium text-danger' : ''}`}>
               <CalendarDays className="size-3.5" />
               {dueLabel(task.dueDate)}
+              {task.repeat && <Repeat className="size-3" aria-label="Tekrar eden görev" />}
             </span>
           )}
           {task.subtasks.length > 0 && (
@@ -81,7 +83,7 @@ export function SortableTaskCard({ task, justDone }: { task: Task; justDone?: bo
       {...attributes}
       {...listeners}
       aria-roledescription="Sürüklenebilir görev"
-      onClick={() => openTask(task.id)}
+      onClick={() => !justDragged() && openTask(task.id)}
       onKeyDown={(e) => {
         // Space/arrow keys belong to dnd-kit's keyboard sensor; Enter opens the task.
         if (e.key === 'Enter') openTask(task.id)

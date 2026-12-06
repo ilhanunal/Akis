@@ -1,5 +1,6 @@
 // Development-only screen for checking the sky without a database: fakes both people's history.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useGlobal } from '../store/global'
 import { addDays } from 'date-fns'
 import { CONSTELLATIONS } from '../lib/constellations'
 import { computeSky, SKY_START } from '../lib/sky'
@@ -10,6 +11,18 @@ import { StarsBody } from './StarsView'
 export function SkyPreview() {
   const [days, setDays] = useState(9)
   const [sedefToday, setSedefToday] = useState(false)
+  const [special, setSpecial] = useState(false)
+  useEffect(() => {
+    const id = 'preview-special'
+    if (special)
+      useGlobal.getState().put({
+        id,
+        workspace: 'ortak',
+        kind: 'special',
+        data: { id, title: 'Tanıştığımız gün', date: '2024-' + dayKey().slice(5), yearly: true, by: 'ilhan', createdAt: '' },
+      })
+    else useGlobal.getState().drop(id)
+  }, [special])
   const sky = useMemo(() => {
     const today = dayKey(addDays(fromKey(SKY_START), days))
     const all = new Set(Array.from({ length: days }, (_, i) => dayKey(addDays(fromKey(SKY_START), i))))
@@ -28,6 +41,9 @@ export function SkyPreview() {
         </label>
         <label>
           <input type="checkbox" checked={sedefToday} onChange={(e) => setSedefToday(e.target.checked)} /> Sedef bugün bitirdi
+        </label>
+        <label>
+          <input type="checkbox" checked={special} onChange={(e) => setSpecial(e.target.checked)} /> Özel gün
         </label>
         <span>{CONSTELLATIONS.length} takımyıldızı</span>
       </div>

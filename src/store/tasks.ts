@@ -3,8 +3,11 @@ import { persist } from 'zustand/middleware'
 import { dataStorage } from '../lib/storage'
 import type { Status, Task } from '../types'
 import { uid } from '../lib/id'
-import { dayKey, todayKey } from '../lib/dates'
+import { dayKey, fmt, todayKey } from '../lib/dates'
 import { useActivity } from './activity'
+import { useUI } from './ui'
+import { haptic } from '../lib/haptics'
+import { nextCopy } from '../lib/repeat'
 
 interface TasksState {
   tasks: Task[]
@@ -20,6 +23,7 @@ interface TasksState {
 function withStatus(task: Task, status: Status): Task {
   if (task.status === status) return task
   if (status === 'done') {
+    haptic('done')
     useActivity.getState().add('task_done', task.id, todayKey())
     return { ...task, status, completedAt: new Date().toISOString() }
   }
@@ -31,6 +35,23 @@ function withStatus(task: Task, status: Status): Task {
 
 const nextOrder = (tasks: Task[], status: Status) =>
   Math.max(-1, ...tasks.filter((t) => t.status === status).map((t) => t.order)) + 1
+
+/** Repeating tasks that have just been finished get their next copy (once). */
+function withRepeats(before: Task[], after: Task[]): Task[] {
+  const was = new Map(before.map((t) => [t.id, t.status]))
+  const ids = new Set(after.map((t) => t.id))
+  const added: Task[] = []
+  const out = after.map((t) => {
+    if (!t.repeat || t.status !== 'done' || was.get(t.id) === 'done' || (t.nextId && ids.has(t.nextId))) return t
+    const copy = nextCopy(t, uid(), nextOrder([...after, ...added], 'todo'))
+    added.push(copy)
+    return { ...t, nextId: copy.id }
+  })
+  if (!added.length) return after
+  const due = added[0].dueDate!
+  setTimeout(() => useUI.getState().toast(`Tekrar eden görev: sonraki ${fmt(due, 'd MMMM EEEE')}`), 0)
+  return [...out, ...added]
+}
 
 export const useTasks = create<TasksState>()(
   persist(
@@ -59,18 +80,24 @@ export const useTasks = create<TasksState>()(
       },
       updateTask: (id, patch) =>
         set((s) => ({
-          tasks: s.tasks.map((t) => {
-            if (t.id !== id) return t
-            const { status, ...rest } = patch
-            const next = { ...t, ...rest }
-            return status ? withStatus(next, status) : next
-          }),
+          tasks: withRepeats(
+            s.tasks,
+            s.tasks.map((t) => {
+              if (t.id !== id) return t
+              const { status, ...rest } = patch
+              const next = { ...t, ...rest }
+              return status ? withStatus(next, status) : next
+            }),
+          ),
         })),
       deleteTask: (id) => set((s) => ({ tasks: s.tasks.filter((t) => t.id !== id) })),
       setStatus: (id, status) => {
         const order = nextOrder(get().tasks, status)
         set((s) => ({
-          tasks: s.tasks.map((t) => (t.id === id && t.status !== status ? { ...withStatus(t, status), order } : t)),
+          tasks: withRepeats(
+            s.tasks,
+            s.tasks.map((t) => (t.id === id && t.status !== status ? { ...withStatus(t, status), order } : t)),
+          ),
         }))
       },
       commitColumns: (columns) =>
@@ -80,11 +107,14 @@ export const useTasks = create<TasksState>()(
             ids.forEach((id, order) => placement.set(id, { status, order }))
           }
           return {
-            tasks: s.tasks.map((t) => {
-              const p = placement.get(t.id)
-              if (!p) return t
-              return { ...withStatus(t, p.status), order: p.order }
-            }),
+            tasks: withRepeats(
+              s.tasks,
+              s.tasks.map((t) => {
+                const p = placement.get(t.id)
+                if (!p) return t
+                return { ...withStatus(t, p.status), order: p.order }
+              }),
+            ),
           }
         }),
     }),

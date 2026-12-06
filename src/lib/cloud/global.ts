@@ -10,7 +10,7 @@ import { cacheGet, cacheSet, debounced } from './cache'
 import { IMAGE_BUCKET } from '../images'
 
 const PAGE = 1000
-const KINDS: GlobalKind[] = ['event', 'note', 'answer']
+const KINDS: GlobalKind[] = ['event', 'note', 'answer', 'special']
 let channel: RealtimeChannel | null = null
 let fresh = false
 

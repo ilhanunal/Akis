@@ -55,7 +55,13 @@ export function AccountFooter() {
         <p className="truncate font-medium">{person.name}</p>
         <p className={`flex items-center gap-1 text-xs ${sync === 'error' ? 'text-danger' : 'text-faint'}`} aria-live="polite">
           {sync === 'error' && <CloudAlert className="size-3.5" />}
-          {sync === 'saved' ? 'Kaydedildi' : sync === 'saving' ? 'Kaydediliyor…' : 'Kaydedilemedi, yeniden deneniyor'}
+          {sync === 'saved'
+            ? 'Kaydedildi'
+            : sync === 'saving'
+              ? 'Kaydediliyor…'
+              : navigator.onLine
+                ? 'Kaydedilemedi, yeniden deneniyor'
+                : 'Çevrimdışı · cihazda saklandı'}
         </p>
       </div>
       <button onClick={() => void signOut()} className="rounded-md p-1.5 text-muted hover:bg-sunken hover:text-ink" aria-label="Çıkış yap" title="Çıkış yap">

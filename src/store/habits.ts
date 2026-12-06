@@ -6,6 +6,7 @@ import { uid } from '../lib/id'
 import { todayKey } from '../lib/dates'
 import { useActivity } from './activity'
 import { canTickToday } from '../lib/habits'
+import { haptic } from '../lib/haptics'
 
 interface HabitsState {
   habits: Habit[]
@@ -34,6 +35,7 @@ export const useHabits = create<HabitsState>()(
         const activity = useActivity.getState()
         const log = { ...habit.log }
         if (done) {
+          haptic('done')
           activity.add('habit_done', id, day)
           log[day] = true
         } else {

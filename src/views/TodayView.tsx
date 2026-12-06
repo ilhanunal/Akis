@@ -6,13 +6,14 @@ import { useTasks } from '../store/tasks'
 import { useHabits } from '../store/habits'
 import { useSettings } from '../store/settings'
 import { useCloud } from '../store/cloud'
-import { PEOPLE } from '../lib/cloud/config'
+import { cloudEnabled, PEOPLE } from '../lib/cloud/config'
 import { useUI } from '../store/ui'
 import { dayKey, fmt, greeting, isOverdue, todayKey } from '../lib/dates'
 import { canTickToday, scheduleLabel, streakLabel } from '../lib/habits'
 import { useSky } from '../lib/useSky'
 import { Messages } from '../components/cloud/Messages'
 import { SkyCard } from '../components/stars/SkyParts'
+import { SpecialBanner } from '../components/stars/SpecialDays'
 import { TaskRow } from '../components/common/TaskRow'
 import { useIsPhone } from '../lib/useMedia'
 
@@ -109,6 +110,7 @@ export function TodayView() {
         <p className="label">{fmt(new Date(), 'd MMMM · EEEE')}</p>
         <h1 className="mt-1 font-display text-[2rem] font-medium leading-tight tracking-tight md:text-5xl">{heading}</h1>
       </header>
+      {cloudEnabled && <SpecialBanner className="-mt-2 mb-6" />}
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0">

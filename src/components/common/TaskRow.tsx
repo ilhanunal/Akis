@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react'
+import { Check, Repeat } from 'lucide-react'
 import { STATUS_LABEL, type Task } from '../../types'
 import { useTasks } from '../../store/tasks'
 import { useUI } from '../../store/ui'
@@ -29,7 +29,10 @@ export function TaskRow({ task, showDue = false }: { task: Task; showDue?: boole
         {done && <Check className="size-3.5" strokeWidth={3} />}
       </button>
       <button onClick={() => openTask(task.id)} className="min-w-0 flex-1 text-left">
-        <span className={`block truncate ${done ? 'text-muted line-through decoration-faint' : ''}`}>{task.title}</span>
+        <span className={`flex items-center gap-1.5 ${done ? 'text-muted line-through decoration-faint' : ''}`}>
+          <span className="truncate">{task.title}</span>
+          {task.repeat && <Repeat className="size-3.5 shrink-0 text-faint" aria-label="Tekrar eden görev" />}
+        </span>
       </button>
       {showDue && task.dueDate && (
         <span className={`shrink-0 text-xs ${!done && isOverdue(task.dueDate) ? 'font-medium text-danger' : 'text-muted'}`}>

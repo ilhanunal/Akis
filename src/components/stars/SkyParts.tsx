@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addDays } from 'date-fns'
 import { Check, Snowflake } from 'lucide-react'
@@ -5,7 +6,9 @@ import { CONSTELLATIONS, type Constellation } from '../../lib/constellations'
 import { finishDate, type SkyState } from '../../lib/sky'
 import { dayKey, fmt } from '../../lib/dates'
 import { PEOPLE } from '../../lib/cloud/config'
-import { NightSky } from './NightSky'
+import { NightSky, SkyExplorer } from './NightSky'
+import { useTodaySpecial } from '../../store/global'
+import { specialLabel } from '../../lib/specialDays'
 
 const gun = (n: number) => `${n} gün`
 
@@ -13,9 +16,30 @@ const gun = (n: number) => `${n} gün`
 export function SkyHero({ sky }: { sky: SkyState }) {
   const total = sky.current.stars.length
   const left = total - sky.lit
+  const [exploring, setExploring] = useState(false)
+  const close = useCallback(() => setExploring(false), [])
+  const todaySpecial = useTodaySpecial()
+  const special = todaySpecial ? specialLabel(todaySpecial) : undefined
   return (
     <div className="overflow-hidden rounded-lg">
-      <NightSky constellation={sky.current} lit={sky.lit} litToday={sky.litToday} className="aspect-[4/5] w-full sm:aspect-[16/9]" />
+      <NightSky
+        constellation={sky.current}
+        lit={sky.lit}
+        litToday={sky.litToday}
+        special={special}
+        onExpand={() => setExploring(true)}
+        className="aspect-[4/5] w-full sm:aspect-[16/9]"
+      />
+      {exploring && (
+        <SkyExplorer
+          constellation={sky.current}
+          lit={sky.lit}
+          litToday={sky.litToday}
+          special={special}
+          subtitle={`${sky.current.latin}${sky.round > 1 ? ` · ${sky.round}. tur` : ''}`}
+          onClose={close}
+        />
+      )}
       <div className="bg-[#0B0F21] px-5 pb-5 pt-1 text-[#E9ECF5]">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div>
@@ -204,9 +228,17 @@ export function DayStrip({ sky }: { sky: SkyState }) {
 /** Compact card for the Today screen. */
 export function SkyCard({ sky }: { sky: SkyState }) {
   const total = sky.current.stars.length
+  const todaySpecial = useTodaySpecial()
   return (
     <Link to="/yildizlar" className="block overflow-hidden rounded-lg text-[#E9ECF5] transition-transform hover:-translate-y-0.5" aria-label={`Ortak seri ${sky.streak} gün. Yıldızları aç.`}>
-      <NightSky constellation={sky.current} lit={sky.lit} litToday={sky.litToday} compact className="h-36 w-full" />
+      <NightSky
+        constellation={sky.current}
+        lit={sky.lit}
+        litToday={sky.litToday}
+        special={todaySpecial ? specialLabel(todaySpecial) : undefined}
+        compact
+        className="h-36 w-full"
+      />
       <div className="bg-[#0B0F21] px-4 pb-4 pt-1">
         <div className="flex items-baseline justify-between">
           <p className="label !text-[#C9B27E]">Ortak seri</p>
@@ -224,5 +256,64 @@ export function SkyCard({ sky }: { sky: SkyState }) {
         </p>
       </div>
     </Link>
+  )
+}
+
+/** Every constellation finished so far, across rounds, newest first; each opens as its own full sky. */
+export function SkyArchive({ sky }: { sky: SkyState }) {
+  const [open, setOpen] = useState<number | null>(null)
+  const close = useCallback(() => setOpen(null), [])
+  const items = [...sky.completed].reverse()
+  if (!items.length)
+    return <p className="text-sm text-muted">İlk takımyıldızınızı tamamladığınızda burada, kendi gökyüzüyle birlikte saklanır.</p>
+  const shown = open !== null ? items[open] : null
+  return (
+    <>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {items.map((c, i) => (
+          <li key={`${c.constellation.id}-${c.round}`}>
+            <button
+              onClick={() => setOpen(i)}
+              className="block w-full overflow-hidden rounded-lg bg-[#0B0F21] text-left text-[#E9ECF5] transition-transform hover:-translate-y-0.5"
+              aria-label={`${c.constellation.name}, ${fmt(c.date, 'd MMMM yyyy')} günü tamamlandı. Gökyüzünü aç.`}
+            >
+              <ArchiveArt c={c.constellation} />
+              <span className="block px-3 pb-3 pt-1">
+                <span className="block font-display text-lg leading-tight">{c.constellation.name}</span>
+                <span className="block text-xs text-[#9AA5C4]">
+                  {fmt(c.date, 'd MMMM yyyy')}
+                  {c.round > 1 && ` · ${c.round}. tur`}
+                </span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {shown && (
+        <SkyExplorer
+          constellation={shown.constellation}
+          lit={shown.constellation.stars.length}
+          litToday={false}
+          subtitle={`Arşiv · ${fmt(shown.date, 'd MMMM yyyy')}`}
+          onClose={close}
+        />
+      )}
+    </>
+  )
+}
+
+function ArchiveArt({ c }: { c: Constellation }) {
+  return (
+    <svg viewBox="-10 -10 120 120" className="aspect-square w-full bg-[radial-gradient(circle_at_50%_40%,#1b2148,#0B0F21_70%)]" aria-hidden>
+      {c.lines.map(([a, b]) => (
+        <line key={`${a}-${b}`} x1={c.stars[a].x} y1={c.stars[a].y} x2={c.stars[b].x} y2={c.stars[b].y} stroke="#E9D29C" strokeOpacity="0.6" strokeWidth="0.8" />
+      ))}
+      {c.stars.map((s) => (
+        <g key={s.name}>
+          <circle cx={s.x} cy={s.y} r={6} fill="#F3D9A0" fillOpacity="0.12" />
+          <circle cx={s.x} cy={s.y} r={Math.max(1.2, 3 - s.mag * 0.4)} fill="#FFF6DC" />
+        </g>
+      ))}
+    </svg>
   )
 }

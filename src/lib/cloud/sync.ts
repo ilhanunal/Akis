@@ -49,10 +49,21 @@ let workspace: WorkspaceId | null = null
 let fresh = false
 let applyingRemote = false
 let channel: RealtimeChannel | null = null
+type Pending = { kind: Kind; workspace: WorkspaceId; data: Item | null }
 /** Latest unsaved state per item id; `null` data means delete. */
-const pending = new Map<string, { kind: Kind; workspace: WorkspaceId; data: Item | null }>()
+const pending = new Map<string, Pending>()
+/** The batch being written right now. */
+let inflight = new Map<string, Pending>()
 let flushTimer: ReturnType<typeof setTimeout> | undefined
 let flushing = false
+
+// Unsaved edits are also kept on the device, so ones made offline survive closing the app and are
+// sent the next time there is a connection.
+const PENDING_KEY = 'pending'
+const keepPending = debounced(() => void cacheSet(PENDING_KEY, [...inflight, ...pending]), 300)
+const restored = cacheGet<[string, Pending][]>(PENDING_KEY).then((saved) => {
+  for (const [id, p] of saved ?? []) if (!pending.has(id)) pending.set(id, p)
+})
 
 function applyRemote(fn: () => void) {
   applyingRemote = true
@@ -76,6 +87,7 @@ async function flush() {
   }
   flushing = true
   const batch = new Map(pending)
+  inflight = batch
   pending.clear()
   const upserts = [...batch].filter(([, p]) => p.data).map(([id, p]) => ({
     id,
@@ -95,12 +107,15 @@ async function flush() {
       if (error) throw error
     }
     flushing = false
+    inflight = new Map()
+    keepPending()
     if (pending.size) scheduleFlush(0)
     else useCloud.getState().setSync('saved')
   } catch (err) {
-    console.error('Akış: kaydedilemedi', err)
+    if (navigator.onLine) console.error('Akış: kaydedilemedi', err)
     // Put the batch back unless a newer edit of the same item is already waiting.
     for (const [id, p] of batch) if (!pending.has(id)) pending.set(id, p)
+    inflight = new Map()
     flushing = false
     useCloud.getState().setSync('error')
     clearTimeout(flushTimer)
@@ -122,6 +137,7 @@ function watch(source: Source) {
       if (old.get(item.id) !== item) pending.set(item.id, { kind: source.kind, workspace, data: item })
     }
     for (const item of before) if (!ids.has(item.id)) pending.set(item.id, { kind: source.kind, workspace, data: null })
+    keepPending()
     scheduleFlush()
   })
 }
@@ -149,6 +165,22 @@ function receive(row: Row) {
   applyRemote(() =>
     setList(source, at === -1 ? [...items, row.data] : items.map((i, n) => (n === at ? row.data : i))),
   )
+}
+
+/** Puts this workspace's unsaved edits (some perhaps from an earlier, offline session) into the stores. */
+function overlayPending(ws: WorkspaceId) {
+  for (const source of SOURCES) {
+    const mine = [...pending].filter(([, p]) => p.workspace === ws && p.kind === source.kind)
+    if (!mine.length) continue
+    let items = list(source)
+    for (const [id, p] of mine) {
+      const at = items.findIndex((i) => i.id === id)
+      if (!p.data) items = items.filter((i) => i.id !== id)
+      else if (at === -1) items = [...items, p.data]
+      else if (items[at] !== p.data) items = items.map((i, n) => (n === at ? p.data! : i))
+    }
+    if (items !== list(source)) setList(source, items)
+  }
 }
 
 function receiveDelete(id: string) {
@@ -182,6 +214,7 @@ async function fetchWorkspace(ws: WorkspaceId) {
       const next = [...fresh, ...unsaved].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))
       if (next.length !== current.length || next.some((item, n) => item !== current[n])) setList(source, next)
     }
+    overlayPending(ws)
   })
   saveSnapshot()
 }
@@ -195,12 +228,17 @@ export async function openWorkspace(ws: WorkspaceId) {
   useCloud.setState({ loading: true, loaded: null })
   if (channel) void supabase.removeChannel(channel)
   applyRemote(() => SOURCES.forEach((s) => setList(s, [])))
+  await restored
+  if (pending.size) scheduleFlush(0)
 
   // Draw the device's copy straight away; the database's answer replaces it when it arrives.
   let fromCache = false
   void cacheGet<Partial<Record<Kind, Item[]>>>(snapshotKey(ws)).then((snap) => {
     if (!snap || workspace !== ws || fresh) return
-    applyRemote(() => SOURCES.forEach((s) => setList(s, snap[s.kind] ?? [])))
+    applyRemote(() => {
+      SOURCES.forEach((s) => setList(s, snap[s.kind] ?? []))
+      overlayPending(ws)
+    })
     fromCache = true
     useCloud.setState({ loading: false, loaded: ws })
   })
@@ -257,8 +295,17 @@ if (typeof window !== 'undefined') {
       void flush()
     } else if (workspace && Date.now() - hiddenAt > 15_000) void fetchWorkspace(workspace).catch(() => {})
   })
+  window.addEventListener('offline', () =>
+    useUI.getState().toast('Çevrimdışısın. Değişiklikler bu cihazda saklanıyor, bağlantı gelince gönderilecek.'),
+  )
+  window.addEventListener('online', () => {
+    if (!pending.size) return
+    useUI.getState().toast('Bağlantı geldi, değişiklikler gönderiliyor.')
+    scheduleFlush(0)
+  })
   window.addEventListener('beforeunload', (e) => {
-    if (!hasUnsaved()) return
+    // Offline the edits are already kept on the device; there is nothing to wait for.
+    if (!hasUnsaved() || !navigator.onLine) return
     void flush()
     e.preventDefault()
   })

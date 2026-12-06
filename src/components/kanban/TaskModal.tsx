@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react'
-import { CalendarDays, FileText, Flag, Tag, Trash2, X, CircleDot, ListChecks } from 'lucide-react'
-import { PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Task } from '../../types'
+import { CalendarDays, FileText, Flag, Tag, Trash2, X, CircleDot, ListChecks, Repeat as RepeatIcon } from 'lucide-react'
+import { PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Repeat, type Task } from '../../types'
 import { useTasks } from '../../store/tasks'
 import { pageTitle, useLivePages } from '../../store/pages'
 import { useUI } from '../../store/ui'
-import { fmt } from '../../lib/dates'
+import { fmt, todayKey } from '../../lib/dates'
+import { nextDue, REPEAT_LABEL, REPEATS } from '../../lib/repeat'
 import { uid } from '../../lib/id'
 import { Modal } from '../common/Modal'
 import { STATUS_DOT } from './Column'
@@ -156,6 +157,33 @@ function TaskModal({ task, onClose }: { task: Task; onClose: () => void }) {
               <button onClick={() => patch({ dueDate: undefined })} className="text-sm text-muted hover:text-ink">
                 Kaldır
               </button>
+            )}
+          </div>
+        </Field>
+
+        <Field icon={<RepeatIcon />} label="Tekrar">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={task.repeat ?? ''}
+              onChange={(e) => {
+                const repeat = (e.target.value || undefined) as Repeat | undefined
+                // A repeating task needs a date to count from.
+                patch({ repeat, ...(repeat && !task.dueDate ? { dueDate: todayKey() } : {}) })
+              }}
+              className="rounded-md border border-line bg-surface px-2 py-1 text-sm"
+              aria-label="Tekrar"
+            >
+              <option value="">Tekrar yok</option>
+              {REPEATS.map((r) => (
+                <option key={r} value={r}>
+                  {REPEAT_LABEL[r]}
+                </option>
+              ))}
+            </select>
+            {task.repeat && (
+              <span className="text-sm text-muted">
+                Bitince {fmt(nextDue(task.repeat, task.dueDate), 'd MMMM')} için yenisi eklenir.
+              </span>
             )}
           </div>
         </Field>
