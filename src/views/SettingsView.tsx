@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Monitor, Moon, Sun, Upload } from 'lucide-react'
-import { useSettings, type Theme } from '../store/settings'
+import { Check, Download, Monitor, Upload } from 'lucide-react'
+import { useSettings } from '../store/settings'
+import { THEMES } from '../lib/theme'
+import { LegacySharedRow } from '../components/cloud/LegacyShared'
 import { useUI } from '../store/ui'
 import { resetData } from '../lib/backup'
 import { downloadBackup, restoreFromFile } from '../lib/backupWeb'
@@ -11,12 +13,6 @@ import { InstallRow, NotificationsRow } from '../components/cloud/AppSettings'
 import { useLocation } from 'react-router-dom'
 import { cloudEnabled, WORKSPACES } from '../lib/cloud/config'
 import { useCloud } from '../store/cloud'
-
-const THEMES: { value: Theme; label: string; icon: typeof Sun }[] = [
-  { value: 'light', label: 'Açık', icon: Sun },
-  { value: 'dark', label: 'Koyu', icon: Moon },
-  { value: 'system', label: 'Sistem', icon: Monitor },
-]
 
 export function SettingsView() {
   const { name, setName, theme, setTheme, spellcheck, setSpellcheck } = useSettings()
@@ -50,23 +46,60 @@ export function SettingsView() {
         </SettingsRow>
       )}
 
-      <SettingsRow title="Tema" description="Sistem seçeneği cihazının ayarını izler.">
-        <div role="radiogroup" aria-label="Tema" className="inline-flex rounded-lg bg-sunken p-0.5">
-          {THEMES.map(({ value, label, icon: Icon }) => (
-            <button
-              key={value}
-              role="radio"
-              aria-checked={theme === value}
-              onClick={() => setTheme(value)}
-              className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm ${
-                theme === value ? 'bg-surface font-medium shadow-sm' : 'text-muted hover:text-ink'
-              }`}
-            >
-              <Icon className="size-4" /> {label}
-            </button>
-          ))}
+      <section className="border-b border-line py-5" aria-labelledby="theme-title">
+        <h2 id="theme-title" className="font-medium">
+          Tema
+        </h2>
+        <p className="mt-0.5 text-sm text-muted">Bu cihazda uygulamanın renkleri. Cihaza göre seçeneği gündüz Fildişi, gece Gece temasını kullanır.</p>
+        <div role="radiogroup" aria-label="Tema" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {THEMES.map((t) => {
+            const on = theme === t.id
+            const [bg, ink, accent] = t.swatch
+            return (
+              <button
+                key={t.id}
+                role="radio"
+                aria-checked={on}
+                onClick={() => setTheme(t.id)}
+                className={`overflow-hidden rounded-lg border text-left transition-shadow ${on ? 'border-accent ring-2 ring-accent/30' : 'border-line hover:border-faint'}`}
+              >
+                <div className="relative h-20 px-3 py-2.5" style={{ background: bg, color: ink }} aria-hidden>
+                  <p className="font-display text-lg leading-none">Aa</p>
+                  <div className="mt-2 h-1 w-3/4 rounded-full" style={{ background: ink, opacity: 0.18 }} />
+                  <div className="mt-1.5 h-1 w-1/2 rounded-full" style={{ background: ink, opacity: 0.18 }} />
+                  <span className="absolute bottom-2.5 right-3 size-4 rounded-full" style={{ background: accent }} />
+                  {on && (
+                    <span className="absolute right-2 top-2 grid size-5 place-items-center rounded-full" style={{ background: accent, color: bg }}>
+                      <Check className="size-3.5" strokeWidth={3} />
+                    </span>
+                  )}
+                </div>
+                <div className="border-t border-line bg-surface px-3 py-2">
+                  <p className="text-sm font-medium">{t.name}</p>
+                  <p className="text-xs text-muted">{t.note}</p>
+                </div>
+              </button>
+            )
+          })}
+          <button
+            role="radio"
+            aria-checked={theme === 'system'}
+            onClick={() => setTheme('system')}
+            className={`flex flex-col overflow-hidden rounded-lg border text-left ${theme === 'system' ? 'border-accent ring-2 ring-accent/30' : 'border-line hover:border-faint'}`}
+          >
+            <div className="flex h-20" aria-hidden>
+              <div className="flex-1" style={{ background: THEMES[0].swatch[0] }} />
+              <div className="grid flex-1 place-items-center" style={{ background: THEMES[3].swatch[0] }}>
+                <Monitor className="size-5" style={{ color: THEMES[3].swatch[2] }} />
+              </div>
+            </div>
+            <div className="border-t border-line bg-surface px-3 py-2">
+              <p className="text-sm font-medium">Cihaza göre</p>
+              <p className="text-xs text-muted">Fildişi ya da Gece</p>
+            </div>
+          </button>
         </div>
-      </SettingsRow>
+      </section>
 
       <SettingsRow
         title="Yazım denetimi"
@@ -89,6 +122,7 @@ export function SettingsView() {
 
       <InstallRow />
       {cloudEnabled && <NotificationsRow />}
+      {cloudEnabled && <LegacySharedRow />}
 
       <SettingsRow
         title="Yedekle"

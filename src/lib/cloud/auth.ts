@@ -2,7 +2,7 @@ import { useCloud } from '../../store/cloud'
 import { useUI } from '../../store/ui'
 import { PEOPLE, personByEmail, supabase, type PersonId, type WorkspaceId } from './config'
 import { closeWorkspace, openWorkspace } from './sync'
-import { startGarden, stopGarden } from './garden'
+import { startGlobal, stopGlobal } from './global'
 
 // Kept for the session only: a refresh stays in the same workspace, reopening the app starts in your own.
 const LAST_WORKSPACE = 'akis-workspace'
@@ -10,7 +10,7 @@ const LAST_WORKSPACE = 'akis-workspace'
 function rememberedWorkspace(person: PersonId): WorkspaceId {
   try {
     const saved = sessionStorage.getItem(LAST_WORKSPACE)
-    if (saved === 'ilhan' || saved === 'sedef' || saved === 'ortak') return saved
+    if (saved === 'ilhan' || saved === 'sedef') return saved
   } catch {
     /* storage unavailable */
   }
@@ -44,7 +44,7 @@ function onSignedIn(email?: string) {
   const ws = rememberedWorkspace(person.id)
   cloud.setWorkspace(ws)
   void openWorkspace(ws)
-  void startGarden()
+  void startGlobal()
 }
 
 /** Restores a saved session and follows sign-ins and sign-outs. Call once at startup. */
@@ -58,7 +58,7 @@ export function initAuth() {
     if (event === 'SIGNED_IN' && session) onSignedIn(session.user.email)
     if (event === 'SIGNED_OUT') {
       closeWorkspace()
-      stopGarden()
+      stopGlobal()
       useCloud.setState({ person: null, workspace: null })
     }
   })

@@ -6,8 +6,8 @@ import { uid } from '../lib/id'
 
 interface ActivityState {
   events: ActivityEvent[]
-  add: (type: ActivityEvent['type'], refId: string, date: string, by?: string) => void
-  remove: (type: ActivityEvent['type'], refId: string, date?: string, by?: string) => void
+  add: (type: ActivityEvent['type'], refId: string, date: string) => void
+  remove: (type: ActivityEvent['type'], refId: string, date?: string) => void
 }
 
 // Completion history lives apart from tasks so that deleting a finished task keeps the progress it earned.
@@ -15,12 +15,11 @@ export const useActivity = create<ActivityState>()(
   persist(
     (set) => ({
       events: [],
-      add: (type, refId, date, by) =>
-        set((s) => ({ events: [...s.events, { id: uid(), type, refId, date, ...(by ? { by } : {}) }] })),
-      remove: (type, refId, date, by) =>
+      add: (type, refId, date) => set((s) => ({ events: [...s.events, { id: uid(), type, refId, date }] })),
+      remove: (type, refId, date) =>
         set((s) => {
           const idx = s.events.findLastIndex(
-            (e) => e.type === type && e.refId === refId && (!date || e.date === date) && (!by || e.by === by),
+            (e) => e.type === type && e.refId === refId && (!date || e.date === date),
           )
           if (idx === -1) return s
           return { events: s.events.filter((_, i) => i !== idx) }

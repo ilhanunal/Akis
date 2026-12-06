@@ -8,8 +8,7 @@ import { fmt } from '../../lib/dates'
 import { uid } from '../../lib/id'
 import { Modal } from '../common/Modal'
 import { STATUS_DOT } from './Column'
-import { useSharedMe } from '../../lib/cloud/shared'
-import { MarksField } from '../cloud/SharedMarks'
+import { TaskImages } from '../images/TaskImages'
 
 export function TaskModalHost() {
   const id = useUI((s) => s.openTaskId)
@@ -69,7 +68,6 @@ function TaskModal({ task, onClose }: { task: Task; onClose: () => void }) {
   const deleteTask = useTasks((s) => s.deleteTask)
   const pages = usePages((s) => s.pages)
   const toast = useUI((s) => s.toast)
-  const me = useSharedMe()
   const [tagDraft, setTagDraft] = useState('')
   const [subDraft, setSubDraft] = useState('')
 
@@ -118,12 +116,7 @@ function TaskModal({ task, onClose }: { task: Task; onClose: () => void }) {
           className="field-sizing-content mb-3 w-full resize-none overflow-hidden bg-transparent font-display text-2xl font-semibold leading-tight outline-none placeholder:text-faint"
         />
 
-        {me ? (
-          <Field icon={<CircleDot />} label="Kim yaptı">
-            <MarksField task={task} me={me} />
-          </Field>
-        ) : (
-          <Field icon={<CircleDot />} label="Durum">
+        <Field icon={<CircleDot />} label="Durum">
             <Segmented
               label="Durum"
               value={task.status}
@@ -140,7 +133,6 @@ function TaskModal({ task, onClose }: { task: Task; onClose: () => void }) {
               )}
             />
           </Field>
-        )}
 
         <Field icon={<Flag />} label="Öncelik">
           <Segmented
@@ -253,6 +245,8 @@ function TaskModal({ task, onClose }: { task: Task; onClose: () => void }) {
             className="mt-1 w-full rounded-md px-1 py-1 text-sm outline-none placeholder:text-faint focus:bg-sunken"
           />
         </div>
+
+        <TaskImages task={task} onChange={(images) => patch({ images })} />
 
         <div className="mt-5">
           <h3 className="mb-2 text-sm font-semibold">Açıklama</h3>

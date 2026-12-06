@@ -5,7 +5,7 @@ import { VAPID_PUBLIC_KEY, type PushDevice } from './people'
 import { supabase } from './config'
 
 export type PushPrefs = PushDevice['prefs']
-export const DEFAULT_PREFS: PushPrefs = { notes: true, tasks: true, evening: true, nudges: true }
+export const DEFAULT_PREFS: PushPrefs = { notes: true, evening: true, nudges: true }
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
@@ -96,7 +96,6 @@ export async function disablePush(device: PushDevice | null) {
 
 export type NotifyEvent =
   | { type: 'note'; text: string }
-  | { type: 'mark'; title: string; finished: boolean }
   | { type: 'nudge'; text?: string }
   | { type: 'test' }
 

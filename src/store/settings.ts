@@ -2,7 +2,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { storage } from '../lib/storage'
 
-export type Theme = 'light' | 'dark' | 'system'
+/** A colour theme, or 'system' to follow the device: Fildişi by day, Gece by night. */
+export type Theme = 'fildisi' | 'kagit' | 'adacayi' | 'gece' | 'murekkep' | 'system'
 
 interface SettingsState {
   name: string
@@ -20,7 +21,7 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       name: '',
-      theme: 'system',
+      theme: 'fildisi',
       seeded: false,
       spellcheck: false,
       setName: (name) => set({ name }),
@@ -28,6 +29,16 @@ export const useSettings = create<SettingsState>()(
       setSpellcheck: (spellcheck) => set({ spellcheck }),
       markSeeded: () => set({ seeded: true }),
     }),
-    { name: 'akis-settings', storage },
+    {
+      name: 'akis-settings',
+      storage,
+      version: 1,
+      // Version 0 only knew light, dark and system.
+      migrate: (persisted, version) => {
+        const s = persisted as Omit<Partial<SettingsState>, 'theme'> & { theme?: string }
+        if (version < 1) s.theme = s.theme === 'dark' ? 'gece' : s.theme === 'system' ? 'system' : 'fildisi'
+        return s as SettingsState
+      },
+    },
   ),
 )

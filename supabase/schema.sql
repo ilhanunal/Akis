@@ -56,3 +56,21 @@ begin
     alter publication supabase_realtime add table public.items;
   end if;
 end $$;
+
+-- Görseller: yalnızca bu iki hesabın okuyup yazabildiği özel bir depo. Uygulama dosyalara kısa süreli
+-- imzalı bağlantılarla ulaşır, bu yüzden bağlantıyı ele geçiren biri bile kalıcı erişim kazanmaz.
+insert into storage.buckets (id, name, public)
+values ('images', 'images', false)
+on conflict (id) do nothing;
+
+drop policy if exists "members read images" on storage.objects;
+drop policy if exists "members add images" on storage.objects;
+drop policy if exists "members change images" on storage.objects;
+drop policy if exists "members delete images" on storage.objects;
+create policy "members read images" on storage.objects for select to authenticated using (bucket_id = 'images' and public.is_member());
+create policy "members add images" on storage.objects for insert to authenticated with check (bucket_id = 'images' and public.is_member());
+create policy "members change images" on storage.objects for update to authenticated using (bucket_id = 'images' and public.is_member());
+create policy "members delete images" on storage.objects for delete to authenticated using (bucket_id = 'images' and public.is_member());
+
+-- Bahçe kaldırıldı: eski bahçe kayıtlarını sil.
+delete from public.items where kind = 'garden';

@@ -6,6 +6,12 @@ import '@blocknote/mantine/style.css'
 import { usePages } from '../../store/pages'
 import { useResolvedTheme } from '../../lib/theme'
 import { tr } from './trLocale'
+import { imageRef, resolveImageUrl, uploadImage } from '../../lib/images'
+
+/** Editor uploads go to the image library, so the same pictures can be reused anywhere. */
+async function uploadFile(file: File) {
+  return imageRef((await uploadImage(file)).id)
+}
 
 interface Props {
   pageId: string
@@ -19,6 +25,9 @@ export function PageEditor({ pageId, initialContent }: Props) {
   const editor = useCreateBlockNote({
     dictionary: tr,
     initialContent: initialContent.length ? (initialContent as PartialBlock[]) : undefined,
+    uploadFile,
+    resolveFileUrl: resolveImageUrl,
+    tables: { headers: true, cellBackgroundColor: true, cellTextColor: true, splitCells: true },
   })
 
   // Saving on every keystroke would rewrite localStorage constantly; batch edits briefly instead.

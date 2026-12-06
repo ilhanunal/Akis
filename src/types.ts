@@ -20,8 +20,8 @@ export interface Task {
   subtasks: Subtask[]
   createdAt: string
   completedAt?: string
-  /** Shared workspace only: who has done this task, person id → when. Done for good once both have. */
-  marks?: Record<string, string>
+  /** Images from the library (ImageAsset ids); the first one is the card's cover on the board. */
+  images?: string[]
 }
 
 export interface Page {
@@ -32,6 +32,9 @@ export interface Page {
   // BlockNote document JSON; kept untyped so the store doesn't depend on the editor's schema types
   content: unknown[]
   favorite: boolean
+  /** Cover image (ImageAsset id) and its vertical focus in percent, 50 = centred. */
+  cover?: string
+  coverY?: number
   createdAt: string
   updatedAt: string
 }
@@ -49,23 +52,43 @@ export interface Habit {
   createdAt: string
 }
 
-/** A note left on the shared Today screen. */
-export interface Note {
+/** A message between the two people. Only the current day's are kept; older ones are deleted. */
+export interface Message {
   id: string
   text: string
   /** Person id of the author. */
   by: string
   createdAt: string
+  /** Storage path of an attached photo, deleted together with the message. */
+  image?: string
+}
+
+/** One person's answer to the question of the day. */
+export interface Answer {
+  id: string
+  date: string // YYYY-MM-DD
+  by: string
+  text: string
+  createdAt: string
+}
+
+/** An uploaded image. In cloud mode the file lives in Storage under `path`; locally it is a data URL. */
+export interface ImageAsset {
+  id: string
+  name: string
+  path?: string
+  data?: string
+  width: number
+  height: number
+  size: number
+  createdAt: string
 }
 
 export interface ActivityEvent {
   id: string
-  /** task_mark: one person did their part of a shared task. */
-  type: 'task_done' | 'habit_done' | 'task_mark'
+  type: 'task_done' | 'habit_done'
   date: string // YYYY-MM-DD
   refId: string
-  /** Person id, for task_mark. */
-  by?: string
 }
 
 export const STATUSES: Status[] = ['todo', 'doing', 'done']

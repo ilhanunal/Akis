@@ -1,11 +1,10 @@
-// POST /.netlify/functions/notify — called by the app right after a note or a shared-task mark.
+// POST /.netlify/functions/notify — called by the app right after a message or a nudge.
 // The caller must be signed in as one of the two people; the message goes to the other one.
 import { PEOPLE, personByEmail } from '../../src/lib/cloud/people'
 import { asUser, devicesOf, sendTo, type Message } from '../lib/push'
 
 type Event =
   | { type: 'note'; text: string }
-  | { type: 'mark'; title: string; finished: boolean }
   | { type: 'nudge'; text?: string }
   | { type: 'test' }
 
@@ -30,17 +29,11 @@ export default async (req: Request) => {
 
   const other = PEOPLE.find((p) => p.id !== me.id)!
   let target: string = other.id
-  let pref: 'notes' | 'tasks' | 'nudges' | null
+  let pref: 'notes' | 'nudges' | null
   let message: Message
   if (event.type === 'note') {
     pref = 'notes'
-    message = { title: `${me.name} bir not bıraktı`, body: clip(event.text, 160), url: '/', tag: 'note' }
-  } else if (event.type === 'mark') {
-    pref = 'tasks'
-    const title = clip(event.title, 80)
-    message = event.finished
-      ? { title: 'Ortak görev tamamlandı', body: `"${title}" görevini ikiniz de bitirdiniz.`, url: '/pano', tag: 'mark' }
-      : { title: `${me.name} bir görevi yaptı`, body: `"${title}" görevinde sıra sende.`, url: '/pano', tag: 'mark' }
+    message = { title: `${me.name} bir mesaj gönderdi`, body: clip(event.text, 160), url: '/', tag: 'note' }
   } else if (event.type === 'nudge') {
     pref = 'nudges'
     message = {

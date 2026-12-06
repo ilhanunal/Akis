@@ -5,6 +5,8 @@ import type { Task } from '../../types'
 import { dueLabel, isOverdue } from '../../lib/dates'
 import { usePages } from '../../store/pages'
 import { useUI } from '../../store/ui'
+import { useImages } from '../../store/images'
+import { LibraryImage } from '../images/LibraryImage'
 
 interface BodyProps {
   task: Task
@@ -19,13 +21,15 @@ export function TaskCardBody({ task, dragging, overlay, justDone, footer }: Body
   const done = task.status === 'done'
   const subDone = task.subtasks.filter((s) => s.done).length
   const overdue = !done && isOverdue(task.dueDate)
+  const cover = useImages((s) => task.images?.find((id) => s.images.some((i) => i.id === id)))
 
   return (
     <div
-      className={`group rounded-lg border bg-surface px-3 py-2.5 text-left ${
+      className={`group overflow-hidden rounded-lg border bg-surface px-3 py-2.5 text-left ${
         overlay ? 'rotate-[1.5deg] border-accent shadow-card' : 'border-line hover:border-faint'
       } ${dragging ? 'opacity-40' : ''} ${justDone ? 'just-done' : ''}`}
     >
+      {cover && <LibraryImage id={cover} className="-mx-3 -mt-2.5 mb-2.5 block h-32 w-[calc(100%+1.5rem)] rounded-t-[inherit] object-cover" />}
       <div className="flex items-start gap-2">
         {task.priority === 'yüksek' && !done && (
           <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-danger" title="Yüksek öncelik" />

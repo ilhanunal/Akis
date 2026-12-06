@@ -68,8 +68,7 @@ export function InstallRow() {
 }
 
 const PREF_LABELS: [keyof PushPrefs, string][] = [
-  ['notes', 'Yeni not bırakılınca'],
-  ['tasks', 'Ortak görevde sıra bana gelince'],
+  ['notes', 'Yeni mesaj gelince'],
   ['evening', 'Akşam 21:00 hatırlatması'],
   ['nudges', 'Dürtülünce'],
 ]
@@ -105,7 +104,7 @@ export function NotificationsRow() {
     }
   }
 
-  let description: React.ReactNode = "Biriniz not bırakınca, ortak görevde sıra sana gelince, dürtüldüğünde ve akşam 21:00'de (yapılmamış alışkanlık ya da girilmemiş adım varsa) bu cihaza bildirim gelir."
+  let description: React.ReactNode = "Mesaj gelince, dürtüldüğünde ve akşam 21:00'de (yapılmamış alışkanlık ya da girilmemiş adım varsa) bu cihaza bildirim gelir."
   if (iosBrowser) description = "iPhone'da bildirimler için önce Akış'ı ana ekrana ekleyip oradan açman gerekiyor (yukarıdaki adımlar)."
   else if (!supported) description = 'Bu tarayıcı bildirimleri desteklemiyor.'
   else if (denied)

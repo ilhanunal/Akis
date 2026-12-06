@@ -5,6 +5,8 @@ import type { Task } from '../types'
 import { pageTitle, usePages } from '../store/pages'
 import { Board } from '../components/kanban/Board'
 import { PageEditor } from '../components/editor/PageEditor'
+import { PageCover } from '../components/images/PageCover'
+import { useImages } from '../store/images'
 
 const ICONS = ['📄', '📝', '📌', '📚', '💡', '🎯', '🗂️', '🏠', '📦', '🛒', '💼', '💪', '🧘', '✈️', '🎨', '🌱', '💰', '🍳', '🎓', '❤️', '⭐', '🔥', '🧠', '👋']
 
@@ -16,6 +18,7 @@ export function PageView() {
   const addPage = usePages((s) => s.addPage)
   const page = pages.find((p) => p.id === id)
   const [picker, setPicker] = useState(false)
+  const hasCover = useImages((s) => !!page?.cover && s.images.some((i) => i.id === page.cover))
 
   const filter = useCallback((t: Task) => t.pageId === id, [id])
   const defaults = useMemo(() => ({ pageId: id }), [id])
@@ -38,6 +41,7 @@ export function PageView() {
 
   return (
     <article className="mx-auto max-w-4xl">
+      {hasCover && <PageCover page={page} />}
       {trail.length > 0 && (
         <nav aria-label="Konum" className="mb-6 flex flex-wrap items-center gap-1 text-sm text-muted">
           {trail.map((p) => (
@@ -51,10 +55,10 @@ export function PageView() {
         </nav>
       )}
 
-      <div className="relative">
+      <div className="relative mb-2 flex items-end gap-2">
         <button
           onClick={() => setPicker((v) => !v)}
-          className="mb-2 rounded-lg p-1 text-5xl leading-none hover:bg-sunken"
+          className="rounded-lg p-1 text-5xl leading-none hover:bg-sunken"
           aria-label="Sayfa simgesini değiştir"
           aria-expanded={picker}
         >
@@ -76,6 +80,7 @@ export function PageView() {
             ))}
           </div>
         )}
+        {!hasCover && <PageCover page={page} />}
       </div>
 
       <div className="flex items-start gap-3">

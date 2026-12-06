@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react'
 import { addDays } from 'date-fns'
 import { Footprints } from 'lucide-react'
 import { PEOPLE } from '../../lib/cloud/config'
-import { personOf } from '../../lib/cloud/shared'
-import { removeRow, saveRow } from '../../lib/cloud/garden'
+import { personOf } from '../../lib/cloud/config'
+import { removeRow, saveRow } from '../../lib/cloud/global'
 import { dayKey, fmt, lastNDays, weekDays } from '../../lib/dates'
-import { useGarden, useStepsOf } from '../../store/garden'
+import { useGlobal, useStepsOf } from '../../store/global'
 import { Avatar } from './LoginScreen'
 
 const num = (n: number) => n.toLocaleString('tr-TR')
@@ -48,7 +48,7 @@ const average = (byDay: Map<string, number>) => {
 
 /** Today screen of a personal workspace: its owner logs steps here; the other person can look. */
 export function StepsCard({ owner, me }: { owner: string; me: string }) {
-  const ready = useGarden((s) => s.ready)
+  const ready = useGlobal((s) => s.ready)
   const byDay = useStepsOf(owner)
   const person = personOf(owner)!
   const editable = owner === me
@@ -133,9 +133,9 @@ export function StepsCard({ owner, me }: { owner: string; me: string }) {
   )
 }
 
-/** Shared Today screen: both people's steps side by side. */
+/** Both people's steps side by side, on the progress screen. */
 export function StepsCompare() {
-  const ready = useGarden((s) => s.ready)
+  const ready = useGlobal((s) => s.ready)
   const a = useStepsOf(PEOPLE[0].id)
   const b = useStepsOf(PEOPLE[1].id)
   const data = [

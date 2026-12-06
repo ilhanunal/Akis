@@ -7,8 +7,8 @@ import { cleanSupabaseUrl } from './lib/cloud/people'
 import { initAuth } from './lib/cloud/auth'
 import { registerServiceWorker } from './lib/pwa'
 // Fonts ship with the app instead of loading from Google, so visitors' browsers contact no third party.
-import '@fontsource-variable/bricolage-grotesque'
-import '@fontsource-variable/instrument-sans'
+import '@fontsource-variable/fraunces'
+import '@fontsource-variable/inter'
 import './index.css'
 
 if (cloudEnabled) {
@@ -26,9 +26,9 @@ if (cloudEnabled) {
 
 if (import.meta.env.DEV) {
   // Dev-only handle for poking at state from the console; stripped from production builds.
-  void Promise.all([import('./store/cloud'), import('./store/tasks'), import('./store/activity'), import('./store/garden'), import('./store/habits'), import('./store/notes')]).then(([c, t, a, g, h, n]) => {
+  void Promise.all([import('./store/cloud'), import('./store/tasks'), import('./store/activity'), import('./store/global'), import('./store/habits'), import('./store/images')]).then(([c, t, a, g, h, i]) => {
     Object.assign(window, {
-      __akis: { cloud: c.useCloud, tasks: t.useTasks, activity: a.useActivity, garden: g.useGarden, habits: h.useHabits, notes: n.useNotes },
+      __akis: { cloud: c.useCloud, tasks: t.useTasks, activity: a.useActivity, global: g.useGlobal, habits: h.useHabits, images: i.useImages },
     })
   })
 }

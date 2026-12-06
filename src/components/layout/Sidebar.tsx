@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { CalendarDays, Flower2, Search, Settings, SquareKanban, Sprout, Sun, TrendingUp, X } from 'lucide-react'
+import { CalendarDays, Images, Search, Settings, Sparkles, SquareKanban, Sprout, Sun, TrendingUp, X } from 'lucide-react'
 import { useUI } from '../../store/ui'
 import { PageTree } from './PageTree'
 import { cloudEnabled } from '../../lib/cloud/config'
@@ -12,29 +12,21 @@ export const NAV = [
   { to: '/takvim', label: 'Takvim', icon: CalendarDays },
   { to: '/aliskanliklar', label: 'Alışkanlıklar', icon: Sprout },
   { to: '/ilerleme', label: 'İlerleme', icon: TrendingUp },
-  // The garden runs on coins from both people's history, so it exists only with the database.
-  ...(cloudEnabled ? [{ to: '/bahce', label: 'Bahçe', icon: Flower2 }] : []),
+  // The shared streak needs both people's history, so it exists only with the database.
+  ...(cloudEnabled ? [{ to: '/yildizlar', label: 'Yıldızlar', icon: Sparkles }] : []),
+  { to: '/gorseller', label: 'Görseller', icon: Images },
 ]
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm ${
-    isActive ? 'bg-sunken font-medium text-ink' : 'text-muted hover:bg-sunken hover:text-ink'
+  `flex items-center gap-2.5 border-l-2 py-1.5 pl-2.5 pr-2 text-[14.5px] ${
+    isActive ? 'border-accent font-medium text-ink' : 'border-transparent text-muted hover:bg-sunken hover:text-ink'
   }`
 
 function Logo() {
   return (
-    <div className="flex items-center gap-2">
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <rect width="32" height="32" rx="8" fill="var(--accent)" />
-        <path
-          d="M6 13c4-4 8 4 12 0s6-2 8-1M6 20c4-4 8 4 12 0s6-2 8-1"
-          stroke="var(--accent-ink)"
-          strokeWidth="2.4"
-          fill="none"
-          strokeLinecap="round"
-        />
-      </svg>
-      <span className="font-display text-xl font-semibold tracking-tight">Akış</span>
+    <div className="flex items-baseline gap-2">
+      <span className="font-display text-[1.7rem] font-semibold leading-none tracking-tight">Akış</span>
+      <span className="size-1.5 rounded-full bg-accent" aria-hidden />
     </div>
   )
 }
@@ -67,7 +59,7 @@ export function Sidebar() {
               close()
               setPalette(true)
             }}
-            className="mb-3 flex w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-muted hover:border-faint"
+            className="mb-4 flex w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 text-sm text-muted hover:border-faint"
           >
             <Search className="size-4" />
             Ara ya da ekle
