@@ -35,6 +35,8 @@ export interface Page {
   /** Cover image (ImageAsset id) and its vertical focus in percent, 50 = centred. */
   cover?: string
   coverY?: number
+  /** Set while the page is in the trash; a page and the subpages trashed with it share the value. */
+  trashedAt?: string
   createdAt: string
   updatedAt: string
 }

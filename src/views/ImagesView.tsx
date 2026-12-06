@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Download, Ellipsis, Expand, FilePlus, ImagePlus, Loader2, PanelTop, Pencil, Trash2 } from 'lucide-react'
 import type { ImageAsset } from '../types'
 import { useImages } from '../store/images'
-import { pageTitle, usePages } from '../store/pages'
+import { pageTitle, useLivePages, usePages } from '../store/pages'
 import { useTasks } from '../store/tasks'
 import { useUI } from '../store/ui'
 import { assetUrl, deleteImage, downloadImage, formatSize, imageRef } from '../lib/images'
@@ -185,7 +185,7 @@ export function ImagesView() {
 
 function ActionDialog({ action, onClose }: { action: Action; onClose: () => void }) {
   const { image } = action
-  const pages = usePages((s) => s.pages)
+  const pages = useLivePages()
   const updatePage = usePages((s) => s.updatePage)
   const renameImage = useImages((s) => s.renameImage)
   const toast = useUI((s) => s.toast)

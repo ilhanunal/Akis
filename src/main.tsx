@@ -26,9 +26,9 @@ if (cloudEnabled) {
 
 if (import.meta.env.DEV) {
   // Dev-only handle for poking at state from the console; stripped from production builds.
-  void Promise.all([import('./store/cloud'), import('./store/tasks'), import('./store/activity'), import('./store/global'), import('./store/habits'), import('./store/images')]).then(([c, t, a, g, h, i]) => {
+  void Promise.all([import('./store/cloud'), import('./store/tasks'), import('./store/activity'), import('./store/global'), import('./store/habits'), import('./store/images'), import('./store/pages')]).then(([c, t, a, g, h, i, p]) => {
     Object.assign(window, {
-      __akis: { cloud: c.useCloud, tasks: t.useTasks, activity: a.useActivity, global: g.useGlobal, habits: h.useHabits, images: i.useImages },
+      __akis: { cloud: c.useCloud, tasks: t.useTasks, activity: a.useActivity, global: g.useGlobal, habits: h.useHabits, images: i.useImages, pages: p.usePages },
     })
   })
 }

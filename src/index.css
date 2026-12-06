@@ -182,9 +182,14 @@ body {
 /* iOS zooms into any field under 16px when it gets focus and never zooms back out. */
 @media (max-width: 767px) {
   input,
-  textarea,
+  textarea:not(.font-display),
   select {
     font-size: 16px !important;
+  }
+
+  /* The editor keeps a wide margin for its drag handles; a phone has no hover and no room for it. */
+  .bn-editor {
+    padding-inline: 16px !important;
   }
 }
 

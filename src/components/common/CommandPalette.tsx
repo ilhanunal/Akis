@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CornerDownLeft, FilePlus, Plus, Search, Settings } from 'lucide-react'
 import { useUI } from '../../store/ui'
-import { pageTitle, usePages } from '../../store/pages'
+import { pageText, pageTitle, useLivePages, usePages } from '../../store/pages'
 import { useTasks } from '../../store/tasks'
 import { STATUS_LABEL } from '../../types'
 import { NAV } from '../layout/Sidebar'
@@ -40,7 +40,7 @@ export function CommandPalette() {
 
 function Palette({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
-  const pages = usePages((s) => s.pages)
+  const pages = useLivePages()
   const addPage = usePages((s) => s.addPage)
   const tasks = useTasks((s) => s.tasks)
   const addTask = useTasks((s) => s.addTask)
@@ -75,14 +75,37 @@ function Palette({ onClose }: { onClose: () => void }) {
     for (const n of NAV)
       if (match(n.label)) out.push({ id: n.to, group: 'Git', label: n.label, icon: <n.icon />, run: () => navigate(n.to) })
     if (match('Ayarlar')) out.push({ id: 'settings', group: 'Git', label: 'Ayarlar', icon: <Settings />, run: () => navigate('/ayarlar') })
-    for (const p of pages.filter((p) => match(pageTitle(p))).slice(0, 8))
-      out.push({
-        id: p.id,
-        group: 'Sayfalar',
-        label: pageTitle(p),
-        icon: <span className="text-base leading-none">{p.icon}</span>,
-        run: () => navigate(`/sayfa/${p.id}`),
-      })
+    const pageItem = (p: (typeof pages)[number], group: string, hint?: string): Item => ({
+      id: p.id,
+      group,
+      label: pageTitle(p),
+      hint,
+      icon: <span className="text-base leading-none">{p.icon}</span>,
+      run: () => navigate(`/sayfa/${p.id}`),
+    })
+    if (!query) {
+      // With nothing typed yet, the pages touched last are the likeliest destination.
+      const recent = [...pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 6)
+      for (const p of recent) out.push(pageItem(p, 'Son düzenlenenler'))
+    } else {
+      const byTitle = pages.filter((p) => match(pageTitle(p)))
+      for (const p of byTitle.slice(0, 8)) out.push(pageItem(p, 'Sayfalar'))
+      // Then pages whose text mentions it, with the words around the match.
+      if (query.length >= 2) {
+        const seen = new Set(byTitle.map((p) => p.id))
+        let found = 0
+        for (const p of pages) {
+          if (found >= 8 || seen.has(p.id)) continue
+          const text = pageText(p)
+          const at = text.toLocaleLowerCase('tr').indexOf(query)
+          if (at === -1) continue
+          found++
+          const start = Math.max(0, at - 24)
+          const snippet = `${start > 0 ? '…' : ''}${text.slice(start, at + query.length + 32).trim()}…`
+          out.push(pageItem(p, 'Sayfa içeriğinde', snippet))
+        }
+      }
+    }
     if (query)
       for (const t of tasks.filter((t) => match(t.title) || t.tags.some(match)).slice(0, 8))
         out.push({
@@ -156,7 +179,7 @@ function Palette({ onClose }: { onClose: () => void }) {
               >
                 <span className="grid w-5 place-items-center text-muted [&_svg]:size-4">{item.icon}</span>
                 <span className="flex-1 truncate">{item.label}</span>
-                {item.hint && <span className="text-xs text-faint">{item.hint}</span>}
+                {item.hint && <span className="max-w-[55%] truncate text-xs text-faint">{item.hint}</span>}
                 {i === index && <CornerDownLeft className="size-3.5 text-faint" />}
               </div>
             </li>

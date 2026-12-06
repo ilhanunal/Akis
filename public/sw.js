@@ -1,6 +1,6 @@
 // Akış service worker: quick start-up from cache and push notifications.
 // Pages always try the network first, so a new deploy shows up on the next open.
-const CACHE = 'akis-v1'
+const CACHE = 'akis-v2'
 
 self.addEventListener('install', () => self.skipWaiting())
 

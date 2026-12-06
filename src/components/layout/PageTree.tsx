@@ -2,7 +2,8 @@ import { useState, type DragEvent } from 'react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { ChevronRight, Ellipsis, Plus, Star, StarOff, Trash2, FilePlus } from 'lucide-react'
 import type { Page } from '../../types'
-import { descendantIds, pageTitle, usePages } from '../../store/pages'
+import { descendantIds, pageTitle, useLivePages, usePages } from '../../store/pages'
+import { TrashButton } from './Trash'
 import { useUI } from '../../store/ui'
 import { Menu } from '../common/Menu'
 
@@ -16,8 +17,8 @@ interface RowProps {
 }
 
 function PageRow({ page, depth, expanded, toggle }: RowProps) {
-  const pages = usePages((s) => s.pages)
-  const { addPage, updatePage, deletePage, movePage } = usePages.getState()
+  const pages = useLivePages()
+  const { addPage, updatePage, trashPage, movePage } = usePages.getState()
   const setDrawer = useUI((s) => s.setDrawer)
   const toast = useUI((s) => s.toast)
   const navigate = useNavigate()
@@ -130,14 +131,14 @@ function PageRow({ page, depth, expanded, toggle }: RowProps) {
               ? [{ label: 'En üst düzeye taşı', icon: <ChevronRight />, onSelect: () => movePage(page.id, undefined) }]
               : []),
             {
-              label: 'Sil',
+              label: 'Çöp kutusuna taşı',
               icon: <Trash2 />,
               danger: true,
               onSelect: () => {
                 const doomed = [page.id, ...descendantIds(pages, page.id)]
                 const viewingDoomed = doomed.some((id) => location.pathname === `/sayfa/${id}`)
-                deletePage(page.id)
-                toast(`"${pageTitle(page)}" silindi`)
+                trashPage(page.id)
+                toast(`"${pageTitle(page)}" çöp kutusuna taşındı`)
                 if (viewingDoomed) navigate('/')
               },
             },
@@ -149,7 +150,7 @@ function PageRow({ page, depth, expanded, toggle }: RowProps) {
 }
 
 export function PageTree() {
-  const pages = usePages((s) => s.pages)
+  const pages = useLivePages()
   const addPage = usePages((s) => s.addPage)
   const movePage = usePages((s) => s.movePage)
   const setDrawer = useUI((s) => s.setDrawer)
@@ -237,6 +238,7 @@ export function PageTree() {
             ))}
           </ul>
         )}
+        <TrashButton />
       </div>
     </>
   )

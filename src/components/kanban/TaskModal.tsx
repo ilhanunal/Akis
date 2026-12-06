@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { CalendarDays, FileText, Flag, Tag, Trash2, X, CircleDot, ListChecks } from 'lucide-react'
 import { PRIORITIES, PRIORITY_LABEL, STATUSES, STATUS_LABEL, type Task } from '../../types'
 import { useTasks } from '../../store/tasks'
-import { pageTitle, usePages } from '../../store/pages'
+import { pageTitle, useLivePages } from '../../store/pages'
 import { useUI } from '../../store/ui'
 import { fmt } from '../../lib/dates'
 import { uid } from '../../lib/id'
@@ -66,7 +66,7 @@ function TaskModal({ task, onClose }: { task: Task; onClose: () => void }) {
   const updateTask = useTasks((s) => s.updateTask)
   const setStatus = useTasks((s) => s.setStatus)
   const deleteTask = useTasks((s) => s.deleteTask)
-  const pages = usePages((s) => s.pages)
+  const pages = useLivePages()
   const toast = useUI((s) => s.toast)
   const [tagDraft, setTagDraft] = useState('')
   const [subDraft, setSubDraft] = useState('')
