@@ -8,8 +8,6 @@ import { dayKey, fmt, lastNDays, weekDays } from '../lib/dates'
 import { countByDay, dailySeries, taskStreak } from '../lib/stats'
 import { habitAdherence } from '../lib/habits'
 import { PageHeader } from '../components/common/PageHeader'
-import { cloudEnabled } from '../lib/cloud/config'
-import { StepsCompare } from '../components/cloud/Steps'
 
 function Stat({ value, label, note }: { value: ReactNode; label: string; note?: string }) {
   return (
@@ -105,12 +103,6 @@ export function DashboardView() {
           note="Son 7 gün"
         />
       </div>
-
-      {cloudEnabled && (
-        <div className="mb-8 rounded-lg border border-line bg-surface p-5">
-          <StepsCompare />
-        </div>
-      )}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="lg:col-span-2">

@@ -3,25 +3,17 @@ import { create } from 'zustand'
 import type { ActivityEvent, Answer, Message } from '../types'
 import { dayKey } from '../lib/dates'
 
-/** Steps walked on one day, kept in the walker's workspace. */
-export interface StepsEntry {
-  id: string
-  date: string // YYYY-MM-DD
-  count: number
-  updatedAt: string
-}
-
-export type GlobalKind = 'event' | 'steps' | 'note' | 'answer'
+export type GlobalKind = 'event' | 'note' | 'answer'
 
 export interface GlobalRow {
   id: string
   workspace: string
   kind: GlobalKind
-  data: ActivityEvent | StepsEntry | Message | Answer
+  data: ActivityEvent | Message | Answer
 }
 
 // Data read across workspaces, kept apart from the open workspace's stores: both people's history
-// (for the shared streak), steps, messages and answers to the day's question.
+// (for the shared streak), messages and answers to the day's question.
 interface GlobalState {
   rows: Record<string, GlobalRow>
   ready: boolean
@@ -58,20 +50,6 @@ export const useGlobal = create<GlobalState>()((set) => ({
     }),
   reset: () => set({ rows: {}, ready: false }),
 }))
-
-/** Day → steps for one person. */
-export function useStepsOf(owner: string) {
-  const rows = useGlobal((s) => s.rows)
-  return useMemo(() => {
-    const byDay = new Map<string, number>()
-    for (const r of Object.values(rows))
-      if (r.kind === 'steps' && r.workspace === owner) {
-        const e = r.data as StepsEntry
-        byDay.set(e.date, e.count)
-      }
-    return byDay
-  }, [rows, owner])
-}
 
 /** Today's messages, oldest first. Earlier days' are deleted on load, and hidden until then. */
 export function useTodaysMessages() {

@@ -11,6 +11,8 @@ import { useTasks } from '../../store/tasks'
 import { useImages } from '../../store/images'
 import { uid } from '../id'
 import { supabase, type WorkspaceId } from './config'
+import { cacheGet, cacheSet, debounced } from './cache'
+import { useUI } from '../../store/ui'
 
 type Kind = 'task' | 'page' | 'habit' | 'event' | 'image'
 type Item = { id: string; createdAt?: string; date?: string }
@@ -43,6 +45,8 @@ const setList = (s: Source, items: Item[]) => s.store.setState({ [s.key]: items 
 const CLIENT_ID = uid()
 
 let workspace: WorkspaceId | null = null
+/** Whether the stores hold what the database returned for `workspace` (not only the device's copy). */
+let fresh = false
 let applyingRemote = false
 let channel: RealtimeChannel | null = null
 /** Latest unsaved state per item id; `null` data means delete. */
@@ -123,6 +127,17 @@ function watch(source: Source) {
 }
 SOURCES.forEach(watch)
 
+const snapshotKey = (ws: WorkspaceId) => `ws-${ws}`
+
+/** Keeps the device's copy of the open workspace up to date, a moment after things settle. */
+const saveSnapshot = debounced(() => {
+  if (!workspace || !fresh) return
+  const snap: Partial<Record<Kind, Item[]>> = {}
+  for (const s of SOURCES) snap[s.kind] = list(s)
+  void cacheSet(snapshotKey(workspace), snap)
+}, 1500)
+SOURCES.forEach((s) => s.store.subscribe(() => saveSnapshot()))
+
 const sortKey = (i: Item) => i.createdAt ?? i.date ?? ''
 
 function receive(row: Row) {
@@ -150,6 +165,7 @@ async function fetchWorkspace(ws: WorkspaceId) {
   if (error) throw error
   if (workspace !== ws) return // switched again while loading
   const rows = data as Row[]
+  fresh = true
   applyRemote(() => {
     for (const source of SOURCES) {
       const current = list(source)
@@ -167,6 +183,7 @@ async function fetchWorkspace(ws: WorkspaceId) {
       if (next.length !== current.length || next.some((item, n) => item !== current[n])) setList(source, next)
     }
   })
+  saveSnapshot()
 }
 
 /** Switches every store to the given workspace and starts listening for the other person's edits. */
@@ -174,9 +191,19 @@ export async function openWorkspace(ws: WorkspaceId) {
   if (!supabase) return
   const cloud = useCloud.getState()
   workspace = ws
+  fresh = false
   useCloud.setState({ loading: true, loaded: null })
   if (channel) void supabase.removeChannel(channel)
   applyRemote(() => SOURCES.forEach((s) => setList(s, [])))
+
+  // Draw the device's copy straight away; the database's answer replaces it when it arrives.
+  let fromCache = false
+  void cacheGet<Partial<Record<Kind, Item[]>>>(snapshotKey(ws)).then((snap) => {
+    if (!snap || workspace !== ws || fresh) return
+    applyRemote(() => SOURCES.forEach((s) => setList(s, snap[s.kind] ?? [])))
+    fromCache = true
+    useCloud.setState({ loading: false, loaded: ws })
+  })
 
   channel = supabase
     .channel(`items-${ws}`)
@@ -201,7 +228,9 @@ export async function openWorkspace(ws: WorkspaceId) {
     }
   } catch (err) {
     console.error('Akış: yüklenemedi', err)
-    cloud.setError('Veriler yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.')
+    // With the device's copy on screen the app stays usable; edits are saved once the connection is back.
+    if (fromCache && workspace === ws) useUI.getState().toast('Çevrimdışı: son kaydedilen hâli gösteriliyor.')
+    else cloud.setError('Veriler yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.')
   } finally {
     if (workspace === ws) cloud.setLoading(false)
   }
@@ -209,6 +238,7 @@ export async function openWorkspace(ws: WorkspaceId) {
 
 export function closeWorkspace() {
   workspace = null
+  fresh = false
   useCloud.setState({ loaded: null })
   if (channel && supabase) void supabase.removeChannel(channel)
   channel = null

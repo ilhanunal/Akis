@@ -6,6 +6,7 @@ import { HABIT_COLORS, useHabits } from '../store/habits'
 import { useUI } from '../store/ui'
 import { dayKey, fmt, todayKey, weekDays, weekStart } from '../lib/dates'
 import { DAY_SHORT, canTickToday, scheduleLabel, scheduledOn, streakLabel, weekCount, weekTarget } from '../lib/habits'
+import { useIsPhone } from '../lib/useMedia'
 import { PageHeader } from '../components/common/PageHeader'
 import { Modal } from '../components/common/Modal'
 
@@ -199,9 +200,82 @@ function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
   )
 }
 
+/** One day of one habit: today's box can be ticked when the schedule allows; the rest only show history. */
+function DayCell({ habit: h, day: d }: { habit: Habit; day: Date }) {
+  const toggleToday = useHabits((s) => s.toggleToday)
+  const today = todayKey()
+  const key = dayKey(d)
+  const done = !!h.log[key]
+  const isToday = key === today
+  const off = !scheduledOn(h, d)
+  const tick = canTickToday(h)
+  const style = done ? { background: h.color, borderColor: h.color, color: '#fff' } : { borderColor: 'var(--line)' }
+  if (isToday && tick.ok)
+    return (
+      <button
+        role="checkbox"
+        aria-checked={done}
+        aria-label={`${h.name}, bugün`}
+        onClick={() => toggleToday(h.id)}
+        className="mx-auto grid size-8 place-items-center rounded-lg border-[1.5px] ring-2 ring-accent/30 transition-colors hover:border-accent"
+        style={style}
+      >
+        {done && <Check className="size-4" strokeWidth={3} />}
+      </button>
+    )
+  return (
+    <span
+      role="img"
+      aria-label={`${h.name}, ${fmt(d, 'd MMMM EEEE')}: ${
+        done ? 'yapıldı' : isToday ? (tick.reason ?? '') : off ? 'plan dışı' : key > today ? 'henüz gelmedi' : 'yapılmadı'
+      }`}
+      title={isToday ? tick.reason : off ? 'Bu gün planda yok' : 'Yalnızca bugün işaretlenebilir'}
+      className={`mx-auto grid size-8 place-items-center rounded-lg border-[1.5px] ${done ? '' : off ? 'border-dashed opacity-25' : 'opacity-40'}`}
+      style={style}
+    >
+      {done && <Check className="size-4" strokeWidth={3} />}
+    </span>
+  )
+}
+
+/** A phone has no room for the week table: each habit is a card with its week underneath. */
+function HabitCard({ habit: h, days, onEdit }: { habit: Habit; days: Date[]; onEdit: () => void }) {
+  const today = todayKey()
+  const count = weekCount(h, days[0])
+  const target = weekTarget(h)
+  const streak = streakLabel(h)
+  return (
+    <li className="border-b border-line py-4 first:pt-1 last:border-0">
+      <button onClick={onEdit} className="flex w-full items-center gap-3 text-left">
+        <span className="text-xl" aria-hidden>
+          {h.icon}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{h.name}</span>
+          <span className="flex items-center gap-1 text-xs text-muted">
+            {scheduleLabel(h)} ·
+            <Flame className="size-3.5" style={{ color: streak !== 'Seri yok' ? h.color : undefined }} />
+            {streak}
+          </span>
+        </span>
+        <span className="shrink-0 text-xs tabular-nums text-muted">
+          {count}/{target}
+        </span>
+      </button>
+      <div className="mt-3 grid grid-cols-7 gap-1">
+        {days.map((d) => (
+          <div key={dayKey(d)} className="flex flex-col items-center gap-1">
+            <span className={`text-[11px] ${dayKey(d) === today ? 'font-semibold text-accent' : 'text-faint'}`}>{fmt(d, 'EEEEEE')}</span>
+            <DayCell habit={h} day={d} />
+          </div>
+        ))}
+      </div>
+    </li>
+  )
+}
+
 export function HabitsView() {
   const habits = useHabits((s) => s.habits)
-  const toggleToday = useHabits((s) => s.toggleToday)
   const deleteHabit = useHabits((s) => s.deleteHabit)
   const toast = useUI((s) => s.toast)
   const [ref, setRef] = useState(() => new Date())
@@ -212,6 +286,7 @@ export function HabitsView() {
   const days = weekDays(ref)
   const today = todayKey()
   const isThisWeek = dayKey(weekStart(ref)) === dayKey(weekStart())
+  const phone = useIsPhone()
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -223,7 +298,7 @@ export function HabitsView() {
             onClick={() => setCreating(true)}
             className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-ink"
           >
-            <Plus className="size-4" /> Yeni alışkanlık
+            <Plus className="size-4" /> {phone ? 'Yeni' : 'Yeni alışkanlık'}
           </button>
         }
       />
@@ -238,7 +313,7 @@ export function HabitsView() {
         </div>
       ) : (
         <>
-          <div className="mb-3 flex items-center gap-1">
+          <div className="mb-3 flex items-center gap-1 max-md:justify-center">
             <button onClick={() => setRef((d) => addWeeks(d, -1))} className="rounded-md p-1.5 hover:bg-sunken" aria-label="Önceki hafta">
               <ChevronLeft className="size-5" />
             </button>
@@ -255,6 +330,13 @@ export function HabitsView() {
             </button>
           </div>
 
+          {phone ? (
+            <ul>
+              {habits.map((h) => (
+                <HabitCard key={h.id} habit={h} days={days} onEdit={() => setEditing(h)} />
+              ))}
+            </ul>
+          ) : (
           <div className="overflow-x-auto rounded-xl border border-line bg-surface">
             <table className="w-full min-w-[640px] border-collapse">
               <thead>
@@ -275,7 +357,6 @@ export function HabitsView() {
                   const count = weekCount(h, ref)
                   const target = weekTarget(h)
                   const streak = streakLabel(h)
-                  const tick = canTickToday(h)
                   return (
                     <tr key={h.id} className="group border-b border-line last:border-0">
                       <td className="px-4 py-3">
@@ -293,44 +374,11 @@ export function HabitsView() {
                           </div>
                         </div>
                       </td>
-                      {days.map((d) => {
-                        const key = dayKey(d)
-                        const done = !!h.log[key]
-                        const isToday = key === today
-                        const off = !scheduledOn(h, d)
-                        const style = done
-                          ? { background: h.color, borderColor: h.color, color: '#fff' }
-                          : { borderColor: 'var(--line)' }
-                        return (
-                          <td key={key} className="text-center">
-                            {isToday && tick.ok ? (
-                              <button
-                                role="checkbox"
-                                aria-checked={done}
-                                aria-label={`${h.name}, bugün`}
-                                onClick={() => toggleToday(h.id)}
-                                className="mx-auto grid size-8 place-items-center rounded-lg border-[1.5px] ring-2 ring-accent/30 transition-colors hover:border-accent"
-                                style={style}
-                              >
-                                {done && <Check className="size-4" strokeWidth={3} />}
-                              </button>
-                            ) : (
-                              // Only today can be marked, and only when the schedule asks for it; other boxes just show what happened.
-                              <span
-                                role="img"
-                                aria-label={`${h.name}, ${fmt(d, 'd MMMM EEEE')}: ${
-                                  done ? 'yapıldı' : isToday ? (tick.reason ?? '') : off ? 'plan dışı' : key > today ? 'henüz gelmedi' : 'yapılmadı'
-                                }`}
-                                title={isToday ? tick.reason : off ? 'Bu gün planda yok' : 'Yalnızca bugün işaretlenebilir'}
-                                className={`mx-auto grid size-8 place-items-center rounded-lg border-[1.5px] ${done ? '' : off ? 'border-dashed opacity-25' : 'opacity-40'}`}
-                                style={style}
-                              >
-                                {done && <Check className="size-4" strokeWidth={3} />}
-                              </span>
-                            )}
-                          </td>
-                        )
-                      })}
+                      {days.map((d) => (
+                        <td key={dayKey(d)} className="text-center">
+                          <DayCell habit={h} day={d} />
+                        </td>
+                      ))}
                       <td className="px-3">
                         <div className="w-20">
                           <p className="text-xs tabular-nums text-muted">
@@ -369,8 +417,9 @@ export function HabitsView() {
               </tbody>
             </table>
           </div>
+          )}
 
-          <p className="mt-2 text-xs text-muted">
+          <p className="mt-2 text-xs text-muted max-md:hidden">
             Yalnızca bugünün kutusu işaretlenebilir; haftalık hedefi dolan ya da bugün planda olmayan alışkanlık işaretlenmez.
             Ayarları değiştirmek için alışkanlığın adına tıkla.
           </p>

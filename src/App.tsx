@@ -7,17 +7,37 @@ import { Toasts } from './components/common/Toasts'
 import { TaskModalHost } from './components/kanban/TaskModal'
 import { useApplySpellcheck, useApplyTheme } from './lib/theme'
 import { TodayView } from './views/TodayView'
-import { BoardView } from './views/BoardView'
-import { CalendarView } from './views/CalendarView'
-import { HabitsView } from './views/HabitsView'
-import { SettingsView } from './views/SettingsView'
 import { cloudEnabled } from './lib/cloud/config'
 import { useCloud } from './store/cloud'
 import { LoginScreen } from './components/cloud/LoginScreen'
 import { ImportPrompt, WorkspaceStatus } from './components/cloud/Workspace'
 
-// The editor and charts are the heaviest dependencies; load them only when those screens open.
-const PageView = lazy(() => import('./views/PageView').then((m) => ({ default: m.PageView })))
+// Only Today ships with the first load. The other screens come as separate files, fetched while the
+// app sits idle after opening, so switching to them is still instant.
+const loaders = {
+  board: () => import('./views/BoardView'),
+  calendar: () => import('./views/CalendarView'),
+  habits: () => import('./views/HabitsView'),
+  settings: () => import('./views/SettingsView'),
+  page: () => import('./views/PageView'),
+}
+const BoardView = lazy(() => loaders.board().then((m) => ({ default: m.BoardView })))
+const CalendarView = lazy(() => loaders.calendar().then((m) => ({ default: m.CalendarView })))
+const HabitsView = lazy(() => loaders.habits().then((m) => ({ default: m.HabitsView })))
+const SettingsView = lazy(() => loaders.settings().then((m) => ({ default: m.SettingsView })))
+const PageView = lazy(() => loaders.page().then((m) => ({ default: m.PageView })))
+
+function usePrefetchScreens() {
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1200))
+    const id = idle(() => {
+      // Light screens first; the page editor is large, so it waits a little longer.
+      void loaders.board().then(loaders.calendar).then(loaders.habits).then(loaders.settings)
+      setTimeout(() => void loaders.page(), 2500)
+    })
+    return () => (window.cancelIdleCallback ?? clearTimeout)(id as number)
+  }, [])
+}
 const DashboardView = lazy(() => import('./views/DashboardView').then((m) => ({ default: m.DashboardView })))
 const StarsView = lazy(() => import('./views/StarsView').then((m) => ({ default: m.StarsView })))
 const MessagesView = lazy(() => import('./views/MessagesView').then((m) => ({ default: m.MessagesView })))
@@ -25,6 +45,7 @@ const ImagesView = lazy(() => import('./views/ImagesView').then((m) => ({ defaul
 const SkyPreview = import.meta.env.DEV ? lazy(() => import('./views/SkyPreview').then((m) => ({ default: m.SkyPreview }))) : null
 
 function Layout() {
+  usePrefetchScreens()
   useApplyTheme()
   useApplySpellcheck()
   return (
@@ -33,7 +54,7 @@ function Layout() {
       <div className="min-w-0 flex-1">
         <MobileTopBar />
         <main className="px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-6 md:px-10 md:py-12">
-          <Suspense fallback={<p className="text-muted">Yükleniyor…</p>}>
+          <Suspense fallback={<p className="text-sm text-faint">Yükleniyor…</p>}>
             {cloudEnabled ? (
               <WorkspaceStatus>
                 <Outlet />

@@ -163,6 +163,20 @@ body {
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Behind the phone's status bar, notch and overscroll: the page colour, never a stray band. */
+  background: var(--bg);
+}
+
+/* The page itself never scrolls sideways; wide things (tables, code) scroll inside their own box. */
+html,
+body {
+  overflow-x: clip;
+  overscroll-behavior-y: none;
+}
+
+/* No grey flash when tapping buttons and links on a phone. */
+* {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* iOS zooms into any field under 16px when it gets focus and never zooms back out. */

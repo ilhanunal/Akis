@@ -12,8 +12,6 @@ import { dayKey, fmt, greeting, isOverdue, todayKey } from '../lib/dates'
 import { canTickToday, scheduleLabel, streakLabel } from '../lib/habits'
 import { useSky } from '../lib/useSky'
 import { Messages } from '../components/cloud/Messages'
-import { StepsCard } from '../components/cloud/Steps'
-import { InstallHint } from '../components/cloud/AppSettings'
 import { SkyCard } from '../components/stars/SkyParts'
 import { TaskRow } from '../components/common/TaskRow'
 import { useIsPhone } from '../lib/useMedia'
@@ -107,7 +105,6 @@ export function TodayView() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <InstallHint />
       <header className="mb-6 border-b border-ink pb-3 md:mb-8 md:pb-4">
         <p className="label">{fmt(new Date(), 'd MMMM · EEEE')}</p>
         <h1 className="mt-1 font-display text-[2rem] font-medium leading-tight tracking-tight md:text-5xl">{heading}</h1>
@@ -180,7 +177,6 @@ export function TodayView() {
           <aside className="space-y-8">
             {person && sky && <SkyCard sky={sky} />}
             {person && <Messages me={person} />}
-            {person && workspace && <StepsCard owner={workspace} me={person} />}
             {!person && (
               <p className="text-sm text-muted">
                 Günün akışı: {doneCount} / {items.length} tamamlandı.

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { BellRing, Download, Share, Smartphone, SquarePlus, X } from 'lucide-react'
-import { isIOS, isMobile, isStandalone, promptInstall, useCanPromptInstall } from '../../lib/pwa'
+import { BellRing, Download, Share, SquarePlus } from 'lucide-react'
+import { isIOS, isStandalone, promptInstall, useCanPromptInstall } from '../../lib/pwa'
 import {
   DEFAULT_PREFS,
   disablePush,
@@ -104,7 +103,7 @@ export function NotificationsRow() {
     }
   }
 
-  let description: React.ReactNode = "Mesaj gelince, dürtüldüğünde ve akşam 21:00'de (yapılmamış alışkanlık ya da girilmemiş adım varsa) bu cihaza bildirim gelir."
+  let description: React.ReactNode = "Mesaj gelince, dürtüldüğünde ve akşam 21:00'de (yapılmamış alışkanlık varsa) bu cihaza bildirim gelir."
   if (iosBrowser) description = "iPhone'da bildirimler için önce Akış'ı ana ekrana ekleyip oradan açman gerekiyor (yukarıdaki adımlar)."
   else if (!supported) description = 'Bu tarayıcı bildirimleri desteklemiyor.'
   else if (denied)
@@ -181,38 +180,4 @@ export function NotificationsRow() {
   )
 }
 
-const HINT_KEY = 'akis-install-hint'
 
-/** A one-time nudge on phones opened in the browser: Akış works better from the home screen. */
-export function InstallHint() {
-  const [hidden, setHidden] = useState(() => {
-    try {
-      return !isMobile() || isStandalone() || localStorage.getItem(HINT_KEY) !== null
-    } catch {
-      return true
-    }
-  })
-  if (hidden) return null
-  const close = () => {
-    try {
-      localStorage.setItem(HINT_KEY, '1')
-    } catch {
-      /* storage unavailable */
-    }
-    setHidden(true)
-  }
-  return (
-    <div className="mb-6 flex items-center gap-3 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm">
-      <Smartphone className="size-5 shrink-0 text-accent" aria-hidden />
-      <p className="min-w-0 flex-1">
-        Akış'ı telefonuna uygulama olarak ekle; tam ekran açılır, bildirim alırsın.{' '}
-        <Link to="/ayarlar#uygulama" onClick={close} className="font-medium text-accent underline">
-          Nasıl?
-        </Link>
-      </p>
-      <button onClick={close} className="rounded-md p-1 text-muted hover:bg-surface hover:text-ink" aria-label="Kapat">
-        <X className="size-4" />
-      </button>
-    </div>
-  )
-}

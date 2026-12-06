@@ -1,16 +1,24 @@
-// Loads data that is read across workspaces (both people's history, steps, messages, answers),
+// Loads data that is read across workspaces (both people's history, messages, answers),
 // follows changes live, and writes the rows that don't belong to the open workspace's stores.
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { useGlobal, type GlobalKind, type GlobalRow } from '../../store/global'
 import { useUI } from '../../store/ui'
 import type { Message } from '../../types'
 import { dayKey } from '../dates'
-import { supabase } from './config'
+import { SHARED, supabase } from './config'
+import { cacheGet, cacheSet, debounced } from './cache'
 import { IMAGE_BUCKET } from '../images'
 
 const PAGE = 1000
-const KINDS: GlobalKind[] = ['event', 'steps', 'note', 'answer']
+const KINDS: GlobalKind[] = ['event', 'note', 'answer']
 let channel: RealtimeChannel | null = null
+let fresh = false
+
+/** The device's copy of the shared rows, so the streak and messages draw before the network answers. */
+const saveGlobal = debounced(() => {
+  if (channel && fresh) void cacheSet('global', Object.values(useGlobal.getState().rows))
+}, 1500)
+useGlobal.subscribe(() => saveGlobal())
 
 async function fetchAll() {
   if (!supabase) return
@@ -28,7 +36,10 @@ async function fetchAll() {
     if (data.length < PAGE) break
   }
   useGlobal.getState().setAll(rows)
+  fresh = true
+  saveGlobal()
   void purgeOldMessages()
+  void deleteLegacySharedTasks()
 }
 
 /** Messages only last the day they were written: anything older is deleted, with its photo. */
@@ -47,6 +58,19 @@ async function purgeOldMessages() {
   if (error) return console.error('Akış: eski mesajlar silinemedi', error)
   old.forEach((r) => useGlobal.getState().drop(r.id))
   if (photos.length) await supabase.storage.from(IMAGE_BUCKET).remove(photos)
+}
+
+const LEGACY_DONE = 'akis-legacy-shared-tasks-deleted'
+
+/**
+ * The shared workspace is gone; its tasks were deleted at the user's request (2026-12-06). Runs once per
+ * device, and a second run finds nothing to delete.
+ */
+async function deleteLegacySharedTasks() {
+  if (!supabase || localStorage.getItem(LEGACY_DONE)) return
+  const { error } = await supabase.from('items').delete().eq('workspace', SHARED).eq('kind', 'task')
+  if (error) return console.error('Akış: eski ortak görevler silinemedi', error)
+  localStorage.setItem(LEGACY_DONE, '1')
 }
 
 /** Switching away and straight back keeps the live connection; only a longer absence needs a catch-up. */
@@ -73,6 +97,9 @@ export async function startGlobal() {
     })
     .subscribe()
   document.addEventListener('visibilitychange', refresh)
+  void cacheGet<GlobalRow[]>('global').then((rows) => {
+    if (rows && channel && !useGlobal.getState().ready) useGlobal.getState().setAll(rows)
+  })
   try {
     await fetchAll()
   } catch (err) {
@@ -83,6 +110,7 @@ export async function startGlobal() {
 export function stopGlobal() {
   if (channel && supabase) void supabase.removeChannel(channel)
   channel = null
+  fresh = false
   document.removeEventListener('visibilitychange', refresh)
   useGlobal.getState().reset()
 }

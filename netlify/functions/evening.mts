@@ -1,5 +1,5 @@
-// Every evening at 21:00 Turkey time: reminds each person of habits still open today and of
-// steps not yet entered. Stays silent when there is nothing to remind.
+// Every evening at 21:00 Turkey time: reminds each person of habits still open today.
+// Stays silent when there is nothing to remind.
 import type { Habit } from '../../src/types'
 import { PEOPLE } from '../../src/lib/cloud/people'
 import { canTickToday } from '../../src/lib/habits'
@@ -23,14 +23,9 @@ export default async () => {
     const habits = (habitRows ?? []).map((r) => r.data as Habit)
     const open = habits.filter((h) => !h.log?.[today] && canTickToday(h, ref).ok)
 
-    const { data: steps } = await db.from('items').select('id').eq('id', `steps-${person.id}-${today}`).maybeSingle()
-
-    const parts: string[] = []
-    if (open.length) parts.push(`Bugün henüz yapılmadı: ${open.map((h) => `${h.icon} ${h.name}`).join(', ')}.`)
-    if (!steps) parts.push('Bugünkü adımlarını da girmeyi unutma.')
-    if (!parts.length) continue
-
-    report[person.id] = await sendTo(db, devices, { title: 'Akşam hatırlatması', body: parts.join(' '), url: '/', tag: 'evening' })
+    if (!open.length) continue
+    const body = `Bugün henüz yapılmadı: ${open.map((h) => `${h.icon} ${h.name}`).join(', ')}.`
+    report[person.id] = await sendTo(db, devices, { title: 'Akşam hatırlatması', body, url: '/', tag: 'evening' })
   }
   return Response.json(report)
 }
