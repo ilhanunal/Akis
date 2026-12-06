@@ -53,7 +53,12 @@ export function Sidebar() {
           </button>
         </div>
         <div className="px-3">
-          {cloudEnabled && <WorkspaceSwitcher onSwitch={close} />}
+          {/* On a phone the top bar switches workspaces. */}
+          {cloudEnabled && (
+            <div className="max-md:hidden">
+              <WorkspaceSwitcher onSwitch={close} />
+            </div>
+          )}
           <button
             onClick={() => {
               close()
@@ -63,7 +68,7 @@ export function Sidebar() {
           >
             <Search className="size-4" />
             Ara ya da ekle
-            <kbd className="ml-auto rounded border border-line px-1.5 text-[11px] text-faint">Ctrl K</kbd>
+            <kbd className="ml-auto rounded border max-md:hidden border-line px-1.5 text-[11px] text-faint">Ctrl K</kbd>
           </button>
         </div>
         <nav className="flex-1 overflow-y-auto px-3 pb-4">

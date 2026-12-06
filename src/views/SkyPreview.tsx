@@ -4,8 +4,8 @@ import { addDays } from 'date-fns'
 import { CONSTELLATIONS } from '../lib/constellations'
 import { computeSky, SKY_START } from '../lib/sky'
 import { dayKey, fromKey } from '../lib/dates'
-import { ConstellationPath, DayStrip, FreezeNote, SkyCard, SkyHero, SkyStats, TodayParts } from '../components/stars/SkyParts'
-import { DayQuestion } from '../components/stars/DayQuestion'
+import { SkyCard } from '../components/stars/SkyParts'
+import { StarsBody } from './StarsView'
 
 export function SkyPreview() {
   const [days, setDays] = useState(9)
@@ -31,20 +31,10 @@ export function SkyPreview() {
         </label>
         <span>{CONSTELLATIONS.length} takımyıldızı</span>
       </div>
-      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-8">
-          <SkyHero sky={sky} />
-          <SkyStats sky={sky} />
-          <ConstellationPath sky={sky} />
-        </div>
-        <aside className="space-y-8">
-          <SkyCard sky={sky} />
-          <TodayParts sky={sky} me="ilhan" />
-          <DayStrip sky={sky} />
-          <FreezeNote sky={sky} />
-          <DayQuestion me="ilhan" />
-        </aside>
+      <div className="max-w-xs">
+        <SkyCard sky={sky} />
       </div>
+      <StarsBody sky={sky} me="ilhan" />
     </div>
   )
 }

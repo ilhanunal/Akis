@@ -31,9 +31,9 @@ export function Column({ status, tasks, justDoneId, onAdd }: Props) {
   return (
     <section
       aria-label={STATUS_LABEL[status]}
-      className="flex w-[82vw] max-w-sm shrink-0 snap-start flex-col sm:w-72 md:w-auto md:max-w-none md:shrink"
+      className="flex min-w-0 flex-col"
     >
-      <header className="mb-2 flex items-center gap-2 px-1">
+      <header className="mb-2 flex items-center gap-2 px-1 max-md:sr-only">
         <span className={`size-2 rounded-full ${STATUS_DOT[status]}`} />
         <h2 className="text-sm font-semibold">{STATUS_LABEL[status]}</h2>
         <span className="text-sm text-faint tabular-nums">{tasks.length}</span>

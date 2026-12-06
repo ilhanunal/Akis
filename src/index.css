@@ -161,6 +161,19 @@ body {
   font-feature-settings: 'cv11', 'ss01';
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* iOS zooms into any field under 16px when it gets focus and never zooms back out. */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* Editorial headings: Fraunces at a calm weight, slightly tight. */
 .font-display {
   font-variation-settings: 'SOFT' 30;

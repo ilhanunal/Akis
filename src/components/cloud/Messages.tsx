@@ -12,6 +12,7 @@ import { useTodaysMessages } from '../../store/global'
 import { useUI } from '../../store/ui'
 import { Lightbox } from '../images/Lightbox'
 import { imageFiles } from '../images/ImagePicker'
+import { markMessagesSeen } from '../../lib/useUnread'
 
 /** How many of today's messages show before "earlier messages". */
 const VISIBLE = 5
@@ -70,10 +71,11 @@ export function Messages({ me }: { me: string }) {
   const hidden = showAll ? 0 : Math.max(0, messages.length - VISIBLE)
   const shown = messages.slice(hidden)
 
-  // Keep the newest message in view as they arrive.
+  // Keep the newest message in view as they arrive; whatever is on screen counts as read.
   useEffect(() => {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
+    markMessagesSeen()
   }, [messages.length])
 
   const post = (text: string, image?: string) => {

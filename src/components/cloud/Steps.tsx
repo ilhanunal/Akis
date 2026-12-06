@@ -232,27 +232,29 @@ export function StepsCompare() {
                 </span>
               ))}
             </div>
-            <table className="sr-only">
-              <caption>Son 7 günün adım sayıları</caption>
-              <thead>
-                <tr>
-                  <th>Gün</th>
-                  {rows.map((r) => (
-                    <th key={r.person.id}>{r.person.name}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {days.map((d) => (
-                  <tr key={dayKey(d)}>
-                    <td>{fmt(d, 'd MMMM')}</td>
+            <div className="sr-only">
+              <table>
+                <caption>Son 7 günün adım sayıları</caption>
+                <thead>
+                  <tr>
+                    <th>Gün</th>
                     {rows.map((r) => (
-                      <td key={r.person.id}>{num(r.byDay.get(dayKey(d)) ?? 0)}</td>
+                      <th key={r.person.id}>{r.person.name}</th>
                     ))}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {days.map((d) => (
+                    <tr key={dayKey(d)}>
+                      <td>{fmt(d, 'd MMMM')}</td>
+                      {rows.map((r) => (
+                        <td key={r.person.id}>{num(r.byDay.get(dayKey(d)) ?? 0)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </>
       )}

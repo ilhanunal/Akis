@@ -26,7 +26,7 @@ export function Modal({ onClose, children, label, className = '', align = 'cente
   return createPortal(
     <div
       className={`fixed inset-0 z-40 flex justify-center bg-ink/25 p-4 ${
-        align === 'top' ? 'items-start pt-[12vh]' : 'items-center'
+        align === 'top' ? 'items-start max-md:px-2 max-md:pt-[max(0.75rem,env(safe-area-inset-top))] md:pt-[12vh]' : 'items-center'
       }`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose()

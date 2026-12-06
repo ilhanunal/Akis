@@ -33,7 +33,7 @@ export default async (req: Request) => {
   let message: Message
   if (event.type === 'note') {
     pref = 'notes'
-    message = { title: `${me.name} bir mesaj gönderdi`, body: clip(event.text, 160), url: '/', tag: 'note' }
+    message = { title: `${me.name} bir mesaj gönderdi`, body: clip(event.text, 160), url: '/mesajlar', tag: 'note' }
   } else if (event.type === 'nudge') {
     pref = 'nudges'
     message = {

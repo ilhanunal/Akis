@@ -19,6 +19,8 @@ import { Column } from './Column'
 import { FlowBar } from './FlowBar'
 import { TaskCardBody } from './TaskCard'
 import { liftFeedback, useDragSensors } from '../../lib/dnd'
+import { useIsPhone } from '../../lib/useMedia'
+import { STATUS_DOT } from './Column'
 
 type Columns = Record<Status, string[]>
 
@@ -40,6 +42,9 @@ export function Board({ filter, defaults, showFlow = true }: Props) {
   const addTask = useTasks((s) => s.addTask)
   const commitColumns = useTasks((s) => s.commitColumns)
   const toast = useUI((s) => s.toast)
+  // Three columns do not fit a phone: it shows one at a time, picked from tabs.
+  const phone = useIsPhone()
+  const [shown, setShown] = useState<Status>('todo')
 
   const tasks = useMemo(() => (filter ? allTasks.filter(filter) : allTasks), [allTasks, filter])
   const byId = useMemo(() => new Map(tasks.map((t) => [t.id, t])), [tasks])
@@ -179,8 +184,27 @@ export function Board({ filter, defaults, showFlow = true }: Props) {
           },
         }}
       >
-        <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-          {STATUSES.map((s) => (
+        {phone && (
+          <div role="tablist" aria-label="Sütun" className="mb-3 grid grid-cols-3 border-b border-line">
+            {STATUSES.map((s) => (
+              <button
+                key={s}
+                role="tab"
+                aria-selected={shown === s}
+                onClick={() => setShown(s)}
+                className={`-mb-px flex items-center justify-center gap-1 border-b-2 px-0.5 pb-2 pt-1 text-[13px] ${
+                  shown === s ? 'border-accent font-medium text-ink' : 'border-transparent text-muted'
+                }`}
+              >
+                <span className={`size-1.5 shrink-0 rounded-full max-[380px]:hidden ${STATUS_DOT[s]}`} aria-hidden />
+                <span className="whitespace-nowrap">{STATUS_LABEL[s]}</span>
+                <span className="tabular-nums text-faint">{counts[s]}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <div className={phone ? '' : 'grid grid-cols-3 gap-3'}>
+          {(phone ? [shown] : STATUSES).map((s) => (
             <Column
               key={s}
               status={s}

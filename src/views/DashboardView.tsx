@@ -150,23 +150,25 @@ export function DashboardView() {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <table className="sr-only">
-              <caption>Son {range} günde günlük tamamlanan görev sayısı</caption>
-              <thead>
-                <tr>
-                  <th>Gün</th>
-                  <th>Tamamlanan</th>
-                </tr>
-              </thead>
-              <tbody>
-                {series.map((s) => (
-                  <tr key={s.key}>
-                    <td>{fmt(s.date, 'd MMMM')}</td>
-                    <td>{s.count}</td>
+            <div className="sr-only">
+              <table>
+                <caption>Son {range} günde günlük tamamlanan görev sayısı</caption>
+                <thead>
+                  <tr>
+                    <th>Gün</th>
+                    <th>Tamamlanan</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {series.map((s) => (
+                    <tr key={s.key}>
+                      <td>{fmt(s.date, 'd MMMM')}</td>
+                      <td>{s.count}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </Panel>
         </div>
 

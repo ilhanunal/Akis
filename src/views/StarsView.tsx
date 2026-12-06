@@ -1,4 +1,5 @@
 import { useCloud } from '../store/cloud'
+import type { SkyState } from '../lib/sky'
 import { useSky } from '../lib/useSky'
 import { PageHeader } from '../components/common/PageHeader'
 import { ConstellationPath, DayStrip, FreezeNote, SkyHero, SkyStats, TodayParts } from '../components/stars/SkyParts'
@@ -18,36 +19,47 @@ export function StarsView() {
       {!sky || !me ? (
         <p className="text-muted">Gökyüzü yükleniyor…</p>
       ) : (
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 space-y-8">
-            <SkyHero sky={sky} />
-            <SkyStats sky={sky} />
-            <section aria-labelledby="path">
-              <h2 id="path" className="label mb-2">
-                Takımyıldızı yolu
-              </h2>
-              <ConstellationPath sky={sky} />
-            </section>
-          </div>
-          <aside className="space-y-8">
-            <section aria-labelledby="today-parts">
-              <h2 id="today-parts" className="label">
-                Bugün
-              </h2>
-              <TodayParts sky={sky} me={me} />
-              <p className="mt-2 text-sm text-muted">Bir görev ya da alışkanlık tamamlamak, günün payı için yeter.</p>
-            </section>
-            <section aria-labelledby="last-days" className="space-y-3">
-              <h2 id="last-days" className="label">
-                Son 14 gün
-              </h2>
-              <DayStrip sky={sky} />
-              <FreezeNote sky={sky} />
-            </section>
-            <DayQuestion me={me} />
-          </aside>
-        </div>
+        <StarsBody sky={sky} me={me} />
       )}
+    </div>
+  )
+}
+
+/** The sky, today's parts, the question and the road ahead; on narrow screens the question comes right after the sky. */
+export function StarsBody({ sky, me }: { sky: SkyState; me: string }) {
+  return (
+    <div className="flex flex-col gap-8 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+      <div className="min-w-0 max-lg:contents lg:space-y-8">
+        <SkyHero sky={sky} />
+        <div className="max-lg:order-4">
+          <SkyStats sky={sky} />
+        </div>
+        <section aria-labelledby="path" className="max-lg:order-6">
+          <h2 id="path" className="label mb-2">
+            Takımyıldızı yolu
+          </h2>
+          <ConstellationPath sky={sky} />
+        </section>
+      </div>
+      <aside className="max-lg:contents lg:space-y-8">
+        <section aria-labelledby="today-parts" className="max-lg:order-2">
+          <h2 id="today-parts" className="label">
+            Bugün
+          </h2>
+          <TodayParts sky={sky} me={me} />
+          <p className="mt-2 text-sm text-muted">Bir görev ya da alışkanlık tamamlamak, günün payı için yeter.</p>
+        </section>
+        <section aria-labelledby="last-days" className="space-y-3 max-lg:order-5">
+          <h2 id="last-days" className="label">
+            Son 14 gün
+          </h2>
+          <DayStrip sky={sky} />
+          <FreezeNote sky={sky} />
+        </section>
+        <div className="max-lg:order-3">
+          <DayQuestion me={me} />
+        </div>
+      </aside>
     </div>
   )
 }

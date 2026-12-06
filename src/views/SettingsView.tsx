@@ -61,9 +61,9 @@ export function SettingsView() {
                 role="radio"
                 aria-checked={on}
                 onClick={() => setTheme(t.id)}
-                className={`overflow-hidden rounded-lg border text-left transition-shadow ${on ? 'border-accent ring-2 ring-accent/30' : 'border-line hover:border-faint'}`}
+                className={`flex flex-col overflow-hidden rounded-lg border text-left transition-shadow ${on ? 'border-accent ring-2 ring-accent/30' : 'border-line hover:border-faint'}`}
               >
-                <div className="relative h-20 px-3 py-2.5" style={{ background: bg, color: ink }} aria-hidden>
+                <div className="relative h-20 shrink-0 px-3 py-2.5" style={{ background: bg, color: ink }} aria-hidden>
                   <p className="font-display text-lg leading-none">Aa</p>
                   <div className="mt-2 h-1 w-3/4 rounded-full" style={{ background: ink, opacity: 0.18 }} />
                   <div className="mt-1.5 h-1 w-1/2 rounded-full" style={{ background: ink, opacity: 0.18 }} />
@@ -74,7 +74,7 @@ export function SettingsView() {
                     </span>
                   )}
                 </div>
-                <div className="border-t border-line bg-surface px-3 py-2">
+                <div className="flex-1 border-t border-line bg-surface px-3 py-2">
                   <p className="text-sm font-medium">{t.name}</p>
                   <p className="text-xs text-muted">{t.note}</p>
                 </div>
@@ -87,13 +87,13 @@ export function SettingsView() {
             onClick={() => setTheme('system')}
             className={`flex flex-col overflow-hidden rounded-lg border text-left ${theme === 'system' ? 'border-accent ring-2 ring-accent/30' : 'border-line hover:border-faint'}`}
           >
-            <div className="flex h-20" aria-hidden>
+            <div className="flex h-20 shrink-0" aria-hidden>
               <div className="flex-1" style={{ background: THEMES[0].swatch[0] }} />
               <div className="grid flex-1 place-items-center" style={{ background: THEMES[3].swatch[0] }}>
                 <Monitor className="size-5" style={{ color: THEMES[3].swatch[2] }} />
               </div>
             </div>
-            <div className="border-t border-line bg-surface px-3 py-2">
+            <div className="flex-1 border-t border-line bg-surface px-3 py-2">
               <p className="text-sm font-medium">Cihaza göre</p>
               <p className="text-xs text-muted">Fildişi ya da Gece</p>
             </div>

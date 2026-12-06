@@ -16,6 +16,7 @@ import { StepsCard } from '../components/cloud/Steps'
 import { InstallHint } from '../components/cloud/AppSettings'
 import { SkyCard } from '../components/stars/SkyParts'
 import { TaskRow } from '../components/common/TaskRow'
+import { useIsPhone } from '../lib/useMedia'
 
 function Section({ title, count, aside, children }: { title: string; count?: ReactNode; aside?: ReactNode; children: ReactNode }) {
   return (
@@ -73,6 +74,8 @@ export function TodayView() {
   const person = useCloud((s) => s.person)
   const workspace = useCloud((s) => s.workspace)
   const sky = useSky()
+  // A phone shows only today's list; the rest lives in its own tabs.
+  const phone = useIsPhone()
   const name = PEOPLE.find((p) => p.id === person)?.name ?? localName
   // Your own workspace greets you; the other person's is titled as theirs.
   const owner = workspace && workspace !== person ? PEOPLE.find((p) => p.id === workspace) : undefined
@@ -105,9 +108,9 @@ export function TodayView() {
   return (
     <div className="mx-auto max-w-6xl">
       <InstallHint />
-      <header className="mb-8 border-b border-ink pb-4">
+      <header className="mb-6 border-b border-ink pb-3 md:mb-8 md:pb-4">
         <p className="label">{fmt(new Date(), 'd MMMM · EEEE')}</p>
-        <h1 className="mt-1 font-display text-4xl font-medium tracking-tight md:text-5xl">{heading}</h1>
+        <h1 className="mt-1 font-display text-[2rem] font-medium leading-tight tracking-tight md:text-5xl">{heading}</h1>
       </header>
 
       <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -162,7 +165,7 @@ export function TodayView() {
             )}
           </Section>
 
-          {inProgress.length > 0 && (
+          {!phone && inProgress.length > 0 && (
             <Section title="Devam edenler" count={inProgress.length}>
               <ul>
                 {inProgress.map((t) => (
@@ -173,16 +176,18 @@ export function TodayView() {
           )}
         </div>
 
-        <aside className="space-y-8">
-          {person && sky && <SkyCard sky={sky} />}
-          {person && <Messages me={person} />}
-          {person && workspace && <StepsCard owner={workspace} me={person} />}
-          {!person && (
-            <p className="text-sm text-muted">
-              Günün akışı: {doneCount} / {items.length} tamamlandı.
-            </p>
-          )}
-        </aside>
+        {!phone && (
+          <aside className="space-y-8">
+            {person && sky && <SkyCard sky={sky} />}
+            {person && <Messages me={person} />}
+            {person && workspace && <StepsCard owner={workspace} me={person} />}
+            {!person && (
+              <p className="text-sm text-muted">
+                Günün akışı: {doneCount} / {items.length} tamamlandı.
+              </p>
+            )}
+          </aside>
+        )}
       </div>
     </div>
   )
