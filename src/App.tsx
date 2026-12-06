@@ -43,6 +43,9 @@ const StarsView = lazy(() => import('./views/StarsView').then((m) => ({ default:
 const MessagesView = lazy(() => import('./views/MessagesView').then((m) => ({ default: m.MessagesView })))
 const ImagesView = lazy(() => import('./views/ImagesView').then((m) => ({ default: m.ImagesView })))
 const ShareView = lazy(() => import('./views/ShareView').then((m) => ({ default: m.ShareView })))
+const MessagesPreview = import.meta.env.DEV
+  ? lazy(() => import('./views/MessagesPreview').then((m) => ({ default: m.MessagesPreview })))
+  : null
 const SkyPreview = import.meta.env.DEV ? lazy(() => import('./views/SkyPreview').then((m) => ({ default: m.SkyPreview }))) : null
 
 function Layout() {
@@ -121,6 +124,7 @@ export default function App() {
           <Route path="gorseller" element={<ImagesView />} />
           <Route path="paylas" element={<ShareView />} />
           {SkyPreview && <Route path="onizleme/yildizlar" element={<SkyPreview />} />}
+          {MessagesPreview && <Route path="onizleme/mesajlar" element={<MessagesPreview />} />}
           <Route path="sayfa/:id" element={<PageView />} />
           <Route path="*" element={<TodayView />} />
         </Route>

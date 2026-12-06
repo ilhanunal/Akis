@@ -73,7 +73,7 @@ function Palette({ onClose }: { onClose: () => void }) {
       })
     }
     for (const n of NAV)
-      if (match(n.label)) out.push({ id: n.to, group: 'Git', label: n.label, icon: <n.icon />, run: () => navigate(n.to) })
+      if (match(n.label) && (!n.phoneOnly || window.matchMedia('(max-width: 767px)').matches)) out.push({ id: n.to, group: 'Git', label: n.label, icon: <n.icon />, run: () => navigate(n.to) })
     if (match('Ayarlar')) out.push({ id: 'settings', group: 'Git', label: 'Ayarlar', icon: <Settings />, run: () => navigate('/ayarlar') })
     const pageItem = (p: (typeof pages)[number], group: string, hint?: string): Item => ({
       id: p.id,

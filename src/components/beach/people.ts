@@ -1,9 +1,8 @@
-// The two of you, sitting on a blanket and watching the sea, seen from behind: İlhan with his arm
-// around Sedef, her head leaning on his shoulder. Built from soft shapes, they breathe, her hair moves
-// in the breeze, and now and then he turns to look at her. A small light floats above whoever has
-// done their part today.
+// The two of you, sitting on a blanket and watching the sea, seen from behind. Only whoever has done
+// their part today is on the beach. Both there: İlhan's arm round Sedef, her head on his shoulder, and
+// now and then he turns to look at her. Alone: sitting upright, arms resting on the knees. Built from
+// soft shapes, they breathe and her hair moves in the breeze.
 import * as THREE from 'three'
-import { glowTexture } from './util'
 
 export interface Person {
   id: string
@@ -11,7 +10,9 @@ export interface Person {
   group: THREE.Group
   head: THREE.Group
   torso: THREE.Object3D
-  orb: THREE.Sprite
+  /** Arms for sitting together, and for sitting alone. */
+  together: THREE.Group
+  solo: THREE.Group
   /** A point just above the head, for labels. */
   top: THREE.Vector3
 }
@@ -90,7 +91,7 @@ function longHair(color: number, uniforms: { uTime: { value: number } }) {
   return new THREE.Mesh(g, m)
 }
 
-function buildPerson(id: string, name: string, look: Look, female: boolean, uniforms: { uTime: { value: number } }, glow: THREE.Texture): Person {
+function buildPerson(id: string, name: string, look: Look, female: boolean, uniforms: { uTime: { value: number } }): Person {
   const group = new THREE.Group()
   const skin = mat(look.skin, 0.7)
   const hair = mat(look.hair, 0.55)
@@ -188,12 +189,6 @@ function buildPerson(id: string, name: string, look: Look, female: boolean, unif
     group.add(shoe)
   }
 
-  const orb = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: glow, color: 0xffd58a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),
-  )
-  orb.scale.setScalar(0.16)
-  orb.position.set(0, 1.05, 0.05)
-  group.add(orb)
 
   group.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) {
@@ -201,122 +196,148 @@ function buildPerson(id: string, name: string, look: Look, female: boolean, unif
       o.userData.pick = id
     }
   })
-  return { id, name, group, head, torso: torsoPivot, orb, top: new THREE.Vector3(0, 1.0, 0) }
+  const together = new THREE.Group()
+  const solo = new THREE.Group()
+  group.add(together, solo)
+  return { id, name, group, head, torso: torsoPivot, together, solo, top: new THREE.Vector3(0, 1.0, 0) }
 }
 
-/** Arms are added once both are seated, because his reaches around her. */
+const LEAN = { torso: 0.12, head: 0.32, headX: -0.03, his: -0.03 }
+
+/** She leans into him (her head on his shoulder), or sits upright on her own. */
+function pose(ilhan: Person, sedef: Person, together: boolean) {
+  sedef.torso.rotation.z = together ? LEAN.torso : 0
+  sedef.head.rotation.z = together ? LEAN.head : 0.04
+  sedef.head.position.x = together ? LEAN.headX : 0
+  ilhan.torso.rotation.z = together ? LEAN.his : 0
+  ilhan.group.updateMatrixWorld(true)
+  sedef.group.updateMatrixWorld(true)
+}
+
+/**
+ * Arms are built for both ways of sitting, because they follow the body: together his reaches
+ * round her; alone each rests on the knees.
+ */
 function addArms(ilhan: Person, sedef: Person) {
   const skinI = mat(ILHAN.skin, 0.7)
   const sleeveI = mat(ILHAN.top, 0.92)
   const skinS = mat(SEDEF.skin, 0.7)
   const sleeveS = mat(SEDEF.top, 0.92)
   const world = (p: Person, x: number, y: number, z: number) => p.torso.localToWorld(new THREE.Vector3(x, y, z))
-  ilhan.group.updateMatrixWorld(true)
-  sedef.group.updateMatrixWorld(true)
-
   const toLocal = (p: Person, v: THREE.Vector3) => p.group.worldToLocal(v.clone())
-  const addTo = (p: Person, a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => {
+  const addTo = (p: Person, g: THREE.Group, a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material) => {
     const mesh = limb(toLocal(p, a), toLocal(p, b), r, m)
     mesh.castShadow = true
     mesh.userData.pick = p.id
-    p.group.add(mesh)
-    return mesh
+    g.add(mesh)
+  }
+  const hand = (p: Person, g: THREE.Group, at: THREE.Vector3, r: number, m: THREE.Material) => {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m)
+    h.position.copy(toLocal(p, at))
+    h.castShadow = true
+    h.userData.pick = p.id
+    g.add(h)
+  }
+  // An arm resting on the knee on side `s` (-1 left, 1 right).
+  const onKnee = (p: Person, g: THREE.Group, s: number, sx: number, kx: number, r: number, sleeve: THREE.Material, skin: THREE.Material) => {
+    const sh = world(p, s * sx, 0.47, 0.01)
+    const knee = p.group.localToWorld(new THREE.Vector3(s * kx, 0.46, -0.36))
+    const el = sh.clone().lerp(knee, 0.5).add(new THREE.Vector3(s * 0.06, -0.08, 0.02))
+    addTo(p, g, sh, el, r, sleeve)
+    addTo(p, g, el, knee.clone().add(new THREE.Vector3(0, 0.05, 0)), r * 0.88, sleeve)
+    hand(p, g, knee.clone().add(new THREE.Vector3(0, 0.08, -0.02)), 0.042, skin)
+  }
+  // Arms wrapped round the knees.
+  const hugKnees = (p: Person, g: THREE.Group) => {
+    for (const s of [-1, 1]) {
+      const sh = world(p, s * 0.15, 0.47, 0.0)
+      const kn = p.group.localToWorld(new THREE.Vector3(s * 0.08, 0.4, -0.42))
+      const el = sh.clone().lerp(kn, 0.5).add(new THREE.Vector3(s * 0.07, -0.08, 0))
+      addTo(p, g, sh, el, 0.046, sleeveS)
+      addTo(p, g, el, kn, 0.04, sleeveS)
+      hand(p, g, kn.clone().add(new THREE.Vector3(-s * 0.04, 0.0, -0.05)), 0.036, skinS)
+    }
   }
 
-  // İlhan's right arm: around Sedef's back, his hand on her far shoulder.
+  // Together.
+  pose(ilhan, sedef, true)
   const sR = world(ilhan, 0.19, 0.47, 0.01)
   const sedefBack = world(sedef, -0.02, 0.4, 0.13)
   const sedefFar = world(sedef, 0.15, 0.5, 0.03)
   const elbow = sR.clone().lerp(sedefBack, 0.55).add(new THREE.Vector3(0, -0.03, 0.06))
-  addTo(ilhan, sR, elbow, 0.052, sleeveI)
-  addTo(ilhan, elbow, sedefFar, 0.046, sleeveI)
-  const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), skinI)
-  hand.scale.set(1, 0.7, 1.2)
-  hand.position.copy(toLocal(ilhan, sedefFar.clone().add(new THREE.Vector3(0.01, 0.02, -0.03))))
-  hand.castShadow = true
-  hand.userData.pick = ilhan.id
-  ilhan.group.add(hand)
+  addTo(ilhan, ilhan.together, sR, elbow, 0.052, sleeveI)
+  addTo(ilhan, ilhan.together, elbow, sedefFar, 0.046, sleeveI)
+  hand(ilhan, ilhan.together, sedefFar.clone().add(new THREE.Vector3(0.01, 0.02, -0.03)), 0.042, skinI)
+  onKnee(ilhan, ilhan.together, -1, 0.19, 0.12, 0.052, sleeveI, skinI)
+  hugKnees(sedef, sedef.together)
 
-  // İlhan's left arm resting on his knee.
-  const sL = world(ilhan, -0.19, 0.47, 0.01)
-  const knee = ilhan.group.localToWorld(new THREE.Vector3(-0.12, 0.46, -0.36))
-  const elbowL = sL.clone().lerp(knee, 0.5).add(new THREE.Vector3(-0.06, -0.08, 0.02))
-  addTo(ilhan, sL, elbowL, 0.052, sleeveI)
-  addTo(ilhan, elbowL, knee.clone().add(new THREE.Vector3(0, 0.05, 0)), 0.046, sleeveI)
-  const handL = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 10), skinI)
-  handL.position.copy(toLocal(ilhan, knee.clone().add(new THREE.Vector3(0, 0.08, -0.02))))
-  ilhan.group.add(handL)
-
-  // Sedef's arms wrapped around her knees.
-  for (const s of [-1, 1]) {
-    const sh = world(sedef, s * 0.15, 0.47, 0.0)
-    const kn = sedef.group.localToWorld(new THREE.Vector3(s * 0.08, 0.4, -0.42))
-    const el = sh.clone().lerp(kn, 0.5).add(new THREE.Vector3(s * 0.07, -0.08, 0))
-    addTo(sedef, sh, el, 0.046, sleeveS)
-    addTo(sedef, el, kn, 0.04, sleeveS)
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), skinS)
-    h.position.copy(toLocal(sedef, kn.clone().add(new THREE.Vector3(-s * 0.04, 0.0, -0.05))))
-    sedef.group.add(h)
-  }
+  // Alone.
+  pose(ilhan, sedef, false)
+  for (const s of [-1, 1]) onKnee(ilhan, ilhan.solo, s, 0.19, 0.12, 0.052, sleeveI, skinI)
+  hugKnees(sedef, sedef.solo)
 }
 
 export class Couple {
   readonly group = new THREE.Group()
   readonly people: Person[]
   private uniforms = { uTime: { value: 0 } }
-  private glow = glowTexture()
   private lookAt = 0
   private lookTimer = 12
+  private both = true
 
   /** `y` is the height of the blanket under them. */
   constructor(y: number) {
-    const ilhan = buildPerson('ilhan', 'İlhan', ILHAN, false, this.uniforms, this.glow)
-    const sedef = buildPerson('sedef', 'Sedef', SEDEF, true, this.uniforms, this.glow)
+    const ilhan = buildPerson('ilhan', 'İlhan', ILHAN, false, this.uniforms)
+    const sedef = buildPerson('sedef', 'Sedef', SEDEF, true, this.uniforms)
     ilhan.group.position.set(-0.3, y, 0.05)
     sedef.group.position.set(0.28, y, 0.02)
     sedef.group.rotation.y = 0.08
     sedef.group.scale.setScalar(0.94)
-    // She leans into him, her head on his shoulder.
-    sedef.torso.rotation.z = 0.12
-    sedef.head.rotation.z = 0.32
-    sedef.head.position.x -= 0.03
-    ilhan.torso.rotation.z = -0.03
     this.group.add(ilhan.group, sedef.group)
     this.group.updateMatrixWorld(true)
     addArms(ilhan, sedef)
     this.people = [ilhan, sedef]
+    this.setPresent({ ilhan: true, sedef: true })
   }
 
-  /** Who has done their part today: they get a small warm light above them. */
-  setDone(done: Record<string, boolean>) {
-    for (const p of this.people) p.orb.userData.on = !!done[p.id]
+  /** Only whoever has done their part today sits on the blanket. */
+  setPresent(done: Record<string, boolean>) {
+    const [ilhan, sedef] = this.people
+    for (const p of this.people) p.group.visible = !!done[p.id]
+    this.both = ilhan.group.visible && sedef.group.visible
+    for (const p of this.people) {
+      p.together.visible = this.both
+      p.solo.visible = !this.both
+    }
+    pose(ilhan, sedef, this.both)
+    if (!this.both) {
+      this.lookAt = 0
+      ilhan.head.rotation.set(0, 0, 0)
+    }
+  }
+
+  isPresent(id: string) {
+    return !!this.people.find((p) => p.id === id)?.group.visible
   }
 
   update(t: number, dt: number, reduced: boolean) {
     this.uniforms.uTime.value = reduced ? 0 : t
     const [ilhan, sedef] = this.people
-    if (!reduced) {
-      // Breathing.
-      ilhan.torso.scale.y = 1 + Math.sin(t * 1.45) * 0.01
-      sedef.torso.scale.y = 1 + Math.sin(t * 1.6 + 1) * 0.01
-      // Every so often he turns his head towards her, then back to the sea.
-      this.lookTimer -= dt
-      if (this.lookTimer < 0) {
-        this.lookAt = this.lookAt ? 0 : 1
-        this.lookTimer = this.lookAt ? 3.5 + Math.random() * 2 : 14 + Math.random() * 10
-      }
-      const target = this.lookAt * 0.55
-      ilhan.head.rotation.y += (target - ilhan.head.rotation.y) * Math.min(1, dt * 1.6)
-      ilhan.head.rotation.z = -0.04 + this.lookAt * 0.06 * Math.min(1, ilhan.head.rotation.y / 0.5)
-      sedef.head.rotation.x = Math.sin(t * 0.4) * 0.02
+    if (reduced) return
+    // Breathing.
+    ilhan.torso.scale.y = 1 + Math.sin(t * 1.45) * 0.01
+    sedef.torso.scale.y = 1 + Math.sin(t * 1.6 + 1) * 0.01
+    sedef.head.rotation.x = Math.sin(t * 0.4) * 0.02
+    if (!this.both) return
+    // Every so often he turns his head towards her, then back to the sea.
+    this.lookTimer -= dt
+    if (this.lookTimer < 0) {
+      this.lookAt = this.lookAt ? 0 : 1
+      this.lookTimer = this.lookAt ? 3.5 + Math.random() * 2 : 14 + Math.random() * 10
     }
-    for (const [i, p] of this.people.entries()) {
-      const on = !!p.orb.userData.on
-      const m = p.orb.material as THREE.SpriteMaterial
-      m.opacity += ((on ? 0.85 : 0) - m.opacity) * Math.min(1, dt * 2)
-      p.orb.position.y = 1.08 + Math.sin(t * 1.2 + i * 2) * 0.03
-      p.orb.position.x = Math.sin(t * 0.5 + i * 3) * 0.05
-    }
+    const target = this.lookAt * 0.55
+    ilhan.head.rotation.y += (target - ilhan.head.rotation.y) * Math.min(1, dt * 1.6)
+    ilhan.head.rotation.z = -0.04 + this.lookAt * 0.06 * Math.min(1, ilhan.head.rotation.y / 0.5)
   }
 
   /** World position above a person's head, for their name tag. */
@@ -325,7 +346,5 @@ export class Couple {
     return p.group.localToWorld(new THREE.Vector3(0, 1.0, 0))
   }
 
-  dispose() {
-    this.glow.dispose()
-  }
+  dispose() {}
 }

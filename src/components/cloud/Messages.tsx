@@ -57,8 +57,27 @@ function Bubble({ m, me, onOpen }: { m: Message; me: string; onOpen: (path: stri
   )
 }
 
-/** Today's messages between the two of you. Each new day starts empty: older messages are deleted. */
-export function Messages({ me }: { me: string }) {
+/** Height of the phone's bottom tab bar, so a docked composer sits right on top of it. */
+function useTabBarHeight(on: boolean) {
+  const [h, setH] = useState(0)
+  useEffect(() => {
+    if (!on) return
+    const bar = document.querySelector<HTMLElement>('nav[aria-label="Sekmeler"]')
+    if (!bar) return
+    const ro = new ResizeObserver(() => setH(bar.offsetHeight))
+    ro.observe(bar)
+    setH(bar.offsetHeight)
+    return () => ro.disconnect()
+  }, [on])
+  return h
+}
+
+/**
+ * Today's messages between the two of you. Each new day starts empty: older messages are deleted.
+ * `docked`: on a phone the box for writing stays at the bottom of the screen, like a chat.
+ */
+export function Messages({ me, docked = false }: { me: string; docked?: boolean }) {
+  const barHeight = useTabBarHeight(docked)
   const messages = useTodaysMessages()
   const other = otherThan(me)
   const [draft, setDraft] = useState('')
@@ -75,6 +94,8 @@ export function Messages({ me }: { me: string }) {
   useEffect(() => {
     const el = listRef.current
     if (el) el.scrollTop = el.scrollHeight
+    // With the box docked the page itself scrolls: bring the newest message above it.
+    if (docked && messages.length) window.scrollTo({ top: document.documentElement.scrollHeight })
     markMessagesSeen()
   }, [messages.length])
 
@@ -104,7 +125,7 @@ export function Messages({ me }: { me: string }) {
   }
 
   return (
-    <section aria-labelledby="messages" className="border-t border-ink pt-3">
+    <section aria-labelledby="messages" className={`border-t border-ink pt-3 ${docked ? 'max-md:pb-16' : ''}`}>
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="messages" className="label">
           Bugünün mesajları
@@ -134,7 +155,11 @@ export function Messages({ me }: { me: string }) {
       )}
 
       <div
-        className="mt-3 flex items-end gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 focus-within:border-accent"
+        className={docked ? 'max-md:fixed max-md:inset-x-0 max-md:z-20 max-md:border-t max-md:border-line max-md:bg-bg/95 max-md:px-3 max-md:py-2' : ''}
+        style={docked ? { bottom: barHeight } : undefined}
+      >
+      <div
+        className={`mt-3 flex items-end gap-1.5 rounded-md border border-line bg-surface px-2 py-1.5 focus-within:border-accent ${docked ? 'max-md:mt-0' : ''}`}
         onPaste={(e) => {
           const [file] = imageFiles(e.clipboardData)
           if (file) {
@@ -184,6 +209,7 @@ export function Messages({ me }: { me: string }) {
         >
           <SendHorizontal className="size-4" />
         </button>
+      </div>
       </div>
 
       {viewing && (

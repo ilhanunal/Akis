@@ -211,15 +211,16 @@ export class BeachEngine {
   setData(data: SkyData, done: Record<string, boolean>) {
     const first = !this.sky.targets.some((t) => t.kind === 'constellation')
     this.sky.setData(data)
-    this.couple.setDone(done)
-    this.doneFlags = done
+    this.couple.setPresent(done)
+    this.renderer.shadowMap.needsUpdate = true
+    this.shadowDue = true
+    if (!this.running) this.render()
     if (first || !this.target) {
       this.target = this.sky.targets[0] ?? null
       if (this.target) this.aimScopeAt(this.target, true)
       this.opts.events.onTarget?.(this.target)
     }
   }
-  private doneFlags: Record<string, boolean> = {}
 
   get targets() {
     return this.sky.targets
@@ -630,10 +631,8 @@ export class BeachEngine {
         place(l.key, tmp.copy(l.dir).multiplyScalar(100).add(this.camera.position).clone(), l.text, l.sub, l.tone)
       }
       if (!scope && this.opts.interactive)
-        for (const p of this.couple.people) {
-          const done = !!this.doneFlags[p.id]
-          place(`p-${p.id}`, this.couple.topOf(p.id), done ? `${p.name} ✓` : p.name, undefined, done ? 'person-done' : 'person')
-        }
+        for (const p of this.couple.people)
+          if (p.group.visible) place(`p-${p.id}`, this.couple.topOf(p.id), p.name, undefined, 'person-done')
     }
     for (const [key, el] of this.labelEls)
       if (!seen.has(key)) {
@@ -740,7 +739,9 @@ export class BeachEngine {
     const ev = this.opts.events
     if (this.mode === 'beach') {
       const hits = this.raycaster.intersectObjects([this.telescope.group, this.couple.group], true)
-      const hit = hits.find((h) => h.object.userData.pick)
+      // Hidden people are still in the scene: only what is shown can be tapped.
+      const shown = (o: THREE.Object3D | null): boolean => !o || (o.visible && shown(o.parent))
+      const hit = hits.find((h) => h.object.userData.pick && shown(h.object))
       if (hit?.object.userData.pick === 'telescope') {
         this.enterScope(this.target)
         return
@@ -748,11 +749,10 @@ export class BeachEngine {
       if (hit) {
         const p = this.couple.people.find((x) => x.id === hit.object.userData.pick)
         if (p) {
-          const done = !!this.doneFlags[p.id]
           ev.onSelect?.({
             kind: 'person',
             title: p.name,
-            sub: done ? 'Bugün payını bitirdi; başının üstündeki ışık bu yüzden yanıyor.' : 'Bugünkü payı henüz bitmedi.',
+            sub: 'Bugünkü payını bitirdi, o yüzden sahilde.',
           })
           return
         }

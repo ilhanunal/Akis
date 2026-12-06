@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createPortal } from 'react-dom'
 import { ArrowLeft, Maximize2, Minus, Plus, Telescope as TelescopeIcon, Volume2, VolumeX, X } from 'lucide-react'
 import { CONSTELLATIONS } from '../../lib/constellations'
+import { PEOPLE } from '../../lib/cloud/config'
 import type { SkyState } from '../../lib/sky'
 import { BeachEngine, VIEWS, fovToMag, type BeachMode, type Selection } from './BeachEngine'
 import type { SkyConstellation, SkyData, SkyTarget } from './skyLayer'
@@ -323,6 +324,7 @@ export function BeachExplorer({
 
         {mode === 'beach' && (
           <>
+            {!sel && <WhoIsHere today={sky.today} />}
             <div className="flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-black/35 p-1 ring-1 ring-white/10 backdrop-blur-md no-scrollbar">
               {(Object.keys(VIEWS) as (keyof typeof VIEWS)[]).map((k) => (
                 <button
@@ -385,5 +387,20 @@ export function BeachExplorer({
       </div>
     </div>,
     document.body,
+  )
+}
+
+/** Says who has not come to the beach yet: only those who did their part today sit on the blanket. */
+function WhoIsHere({ today }: { today: Record<string, boolean> }) {
+  const away = PEOPLE.filter((p) => !today[p.id])
+  if (!away.length) return null
+  const text =
+    away.length === PEOPLE.length
+      ? 'Örtü şimdilik boş: bugünkü payını bitiren sahile gelir.'
+      : `${away[0].name} bugünkü payını bitirince yanına gelecek.`
+  return (
+    <p className="pointer-events-none max-w-[90%] rounded-full bg-black/45 px-4 py-1.5 text-center text-[13px] text-white/85 ring-1 ring-white/10 backdrop-blur-md">
+      {text}
+    </p>
   )
 }

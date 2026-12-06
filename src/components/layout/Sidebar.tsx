@@ -6,7 +6,7 @@ import { cloudEnabled } from '../../lib/cloud/config'
 import { AccountFooter, WorkspaceSwitcher } from '../cloud/Workspace'
 import { NudgeButton } from '../cloud/Nudge'
 
-export const NAV = [
+export const NAV: { to: string; label: string; icon: typeof Sun; phoneOnly?: boolean }[] = [
   { to: '/', label: 'Bugün', icon: Sun },
   { to: '/pano', label: 'Pano', icon: SquareKanban },
   { to: '/takvim', label: 'Takvim', icon: CalendarDays },
@@ -14,7 +14,8 @@ export const NAV = [
   { to: '/ilerleme', label: 'İlerleme', icon: TrendingUp },
   // The shared streak needs both people's history, so it exists only with the database.
   ...(cloudEnabled ? [{ to: '/yildizlar', label: 'Yıldızlar', icon: Sparkles }] : []),
-  { to: '/gorseller', label: 'Görseller', icon: Images },
+  // Removed from the computer by the user's wish; still in the phone's menu.
+  { to: '/gorseller', label: 'Görseller', icon: Images, phoneOnly: true },
 ]
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -73,8 +74,8 @@ export function Sidebar() {
         </div>
         <nav className="flex-1 overflow-y-auto px-3 pb-4">
           <ul className="space-y-0.5">
-            {NAV.map(({ to, label, icon: Icon }) => (
-              <li key={to}>
+            {NAV.map(({ to, label, icon: Icon, phoneOnly }) => (
+              <li key={to} className={phoneOnly ? 'md:hidden' : undefined}>
                 <NavLink to={to} end={to === '/'} className={navClass} onClick={close}>
                   <Icon className="size-[18px]" />
                   {label}
