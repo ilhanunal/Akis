@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom'
-import { CalendarDays, Images, Search, Settings, Sparkles, SquareKanban, Sprout, Sun, TrendingUp, X } from 'lucide-react'
+import { CalendarDays, Gamepad2, Images, Search, Settings, Sparkles, SquareKanban, Sprout, Sun, TrendingUp, X } from 'lucide-react'
 import { useUI } from '../../store/ui'
 import { PageTree } from './PageTree'
 import { cloudEnabled } from '../../lib/cloud/config'
@@ -14,6 +14,7 @@ export const NAV: { to: string; label: string; icon: typeof Sun; phoneOnly?: boo
   { to: '/ilerleme', label: 'İlerleme', icon: TrendingUp },
   // The shared streak needs both people's history, so it exists only with the database.
   ...(cloudEnabled ? [{ to: '/yildizlar', label: 'Yıldızlar', icon: Sparkles }] : []),
+  { to: '/oyunlar', label: 'Oyunlar', icon: Gamepad2 },
   // Removed from the computer by the user's wish; still in the phone's menu.
   { to: '/gorseller', label: 'Görseller', icon: Images, phoneOnly: true },
 ]

@@ -1,16 +1,16 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import type { ActivityEvent, Answer, Message, SpecialDay } from '../types'
+import type { ActivityEvent, Answer, GameResult, Message, SpecialDay } from '../types'
 import { dayKey } from '../lib/dates'
 import { specialToday, type TodaySpecial } from '../lib/specialDays'
 
-export type GlobalKind = 'event' | 'note' | 'answer' | 'special'
+export type GlobalKind = 'event' | 'note' | 'answer' | 'special' | 'game'
 
 export interface GlobalRow {
   id: string
   workspace: string
   kind: GlobalKind
-  data: ActivityEvent | Message | Answer | SpecialDay
+  data: ActivityEvent | Message | Answer | SpecialDay | GameResult
 }
 
 // Data read across workspaces, kept apart from the open workspace's stores: both people's history
@@ -102,4 +102,17 @@ export function useTodaySpecial(): TodaySpecial | null {
   const days = useSpecialDays()
   const today = dayKey()
   return useMemo(() => specialToday(days, today), [days, today])
+}
+
+/** Finished games of both people, oldest first. */
+export function useGameResults() {
+  const rows = useGlobal((s) => s.rows)
+  return useMemo(
+    () =>
+      Object.values(rows)
+        .filter((r) => r.kind === 'game')
+        .map((r) => r.data as GameResult)
+        .sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)),
+    [rows],
+  )
 }

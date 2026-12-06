@@ -61,6 +61,21 @@ export interface Habit {
 }
 
 /** A message between the two people. Only the current day's are kept; older ones are deleted. */
+/** One finished round of a game, shared so both of you can compare times. */
+export interface GameResult {
+  id: string
+  game: 'bes-harf'
+  /** The word to find, lower case. */
+  word: string
+  /** Person id of the player. */
+  by: string
+  /** Time spent with the game on screen, in milliseconds. */
+  ms: number
+  guesses: number
+  won: boolean
+  finishedAt: string
+}
+
 export interface Message {
   id: string
   text: string

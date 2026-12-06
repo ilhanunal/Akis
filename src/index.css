@@ -291,6 +291,81 @@ body {
   animation: pop-in 140ms ease-out;
 }
 
+/* Beş Harf: a letter in the right place, in the word elsewhere, or not in it. */
+.bh-hit {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.bh-near {
+  background: var(--doing);
+  border-color: var(--doing);
+  color: var(--bg);
+}
+/* In the night palette the accent is gold too, so "elsewhere" turns blue there. */
+[data-palette='gece'] .bh-near {
+  background: var(--frost);
+  border-color: var(--frost);
+}
+.bh-miss {
+  background: var(--todo);
+  border-color: var(--todo);
+  color: var(--bg);
+}
+
+@keyframes bh-flip {
+  0% {
+    transform: rotateX(0);
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  49% {
+    transform: rotateX(90deg);
+    background: var(--surface);
+    border-color: var(--line);
+    color: var(--ink);
+  }
+  100% {
+    transform: rotateX(0);
+  }
+}
+.bh-flip {
+  animation: bh-flip 480ms ease-in-out backwards;
+}
+
+@keyframes bh-pop {
+  50% {
+    transform: scale(1.08);
+  }
+}
+.bh-pop {
+  animation: bh-pop 110ms ease-out;
+}
+
+@keyframes bh-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+.bh-shake {
+  animation: bh-shake 380ms ease-in-out;
+}
+
+@keyframes bh-win {
+  40% {
+    transform: translateY(-10px);
+  }
+}
+.bh-win {
+  animation: bh-win 420ms ease-out backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

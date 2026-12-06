@@ -1,4 +1,4 @@
-// Loads data that is read across workspaces (both people's history, messages, answers),
+// Loads data that is read across workspaces (both people's history, messages, answers, games),
 // follows changes live, and writes the rows that don't belong to the open workspace's stores.
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { useGlobal, type GlobalKind, type GlobalRow } from '../../store/global'
@@ -10,7 +10,7 @@ import { cacheGet, cacheSet, debounced } from './cache'
 import { IMAGE_BUCKET } from '../images'
 
 const PAGE = 1000
-const KINDS: GlobalKind[] = ['event', 'note', 'answer', 'special']
+const KINDS: GlobalKind[] = ['event', 'note', 'answer', 'special', 'game']
 let channel: RealtimeChannel | null = null
 let fresh = false
 
