@@ -74,6 +74,10 @@ export interface GameResult {
   guesses: number
   won: boolean
   finishedAt: string
+  /** The day whose word this was ("2026-12-07"); missing on games from before there was a word a day. */
+  day?: string
+  /** The guesses, upper case, so the other can see the pattern of colours. */
+  rows?: string[]
 }
 
 export interface Message {

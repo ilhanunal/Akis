@@ -5,7 +5,7 @@ import { cloudEnabled, otherThan, personOf } from '../lib/cloud/config'
 import { useCloud } from '../store/cloud'
 import { useIsPhone } from '../lib/useMedia'
 
-/** Little games to play against each other. For now there is one: Beş Harf. */
+/** Little games to play against each other. For now there is one: Beş Harf, a word a day. */
 export function GamesView() {
   const person = useCloud((s) => s.person)
   const isPhone = useIsPhone()
@@ -16,7 +16,7 @@ export function GamesView() {
     <div className="mx-auto max-w-3xl">
       <PageHeader
         title="Oyunlar"
-        subtitle="Aynı kelimeleri çözün, sürelerinizi karşılaştırın."
+        subtitle="Her gün bir kelime, ikinize de aynı. Kim daha hızlı bulacak?"
         actions={
           <span className="flex items-center gap-1.5 rounded-full border border-ink px-3 py-1 text-sm font-medium">
             <Gamepad2 className="size-4" />
@@ -29,7 +29,7 @@ export function GamesView() {
           Nasıl oynanır? <span className="text-muted group-open:hidden">▾</span>
         </summary>
         <p className="max-md:mt-1">
-          Beş harfli kelimeyi altı tahminde bul. Harf doğru yerdeyse <Swatch kind="bh-hit" letter="K" />, kelimede var ama başka
+          Her gün ikinize de aynı beş harfli kelime gelir; günde bir hakkınız var. Kelimeyi altı tahminde bul. Harf doğru yerdeyse <Swatch kind="bh-hit" letter="K" />, kelimede var ama başka
           yerdeyse <Swatch kind="bh-near" letter="E" />, kelimede yoksa <Swatch kind="bh-miss" letter="L" /> olur. Süre ilk harfle
           başlar, uygulamadan çıkınca durur.
         </p>

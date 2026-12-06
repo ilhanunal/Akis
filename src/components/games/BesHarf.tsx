@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Delete, RotateCcw, Timer } from 'lucide-react'
+import { Delete, Timer } from 'lucide-react'
 import type { GameResult } from '../../types'
-import { KEY_ROWS, LENGTH, LETTERS, TRIES, duration, isWord, keyMarks, mark, nextWord, upper, type Mark } from '../../lib/games/besHarf'
+import { KEY_ROWS, LENGTH, LETTERS, TRIES, duration, isWord, keyMarks, mark, upper, wordOfDay, type Mark } from '../../lib/games/besHarf'
+import { dayKey } from '../../lib/dates'
 import { SHARED, cloudEnabled } from '../../lib/cloud/config'
 import { saveRow } from '../../lib/cloud/global'
 import { useGameResults, useGlobal } from '../../store/global'
@@ -10,6 +11,7 @@ import { GameResults, type Player } from './GameResults'
 
 /** One game on this device, kept across reloads. `elapsed` counts only time with the game on screen. */
 interface Saved {
+  day: string
   word: string
   guesses: string[]
   elapsed: number
@@ -31,13 +33,34 @@ function load(me: string): Saved | null {
   }
 }
 
-const markClass: Record<Mark, string> = { hit: 'bh-hit', near: 'bh-near', miss: 'bh-miss' }
+export const markClass: Record<Mark, string> = { hit: 'bh-hit', near: 'bh-near', miss: 'bh-miss' }
 
-/** Find the five-letter word in six guesses; at the end, your times side by side. */
+const fresh = (day: string): Saved => ({ day, word: wordOfDay(day), guesses: [], elapsed: 0, started: false })
+
+/** Today's date key, kept current across midnight. */
+function useToday() {
+  const [day, setDay] = useState(() => dayKey())
+  useEffect(() => {
+    const check = () => setDay(dayKey())
+    const t = setInterval(check, 30_000)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [])
+  return day
+}
+
+/** The word of the day: one try each, and at the end your times side by side. */
 export function BesHarf({ me, other }: { me: Player; other?: Player }) {
   const results = useGameResults()
   const ready = useGlobal((s) => s.ready) || !cloudEnabled
-  const [game, setGame] = useState<Saved | null>(() => load(me.id))
+  const today = useToday()
+  const [game, setGame] = useState<Saved>(() => {
+    const saved = load(me.id)
+    return saved?.day === today ? saved : fresh(today)
+  })
   const [input, setInputState] = useState('')
   // Read by key presses, which can come faster than React redraws.
   const inputRef = useRef('')
@@ -48,15 +71,15 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
   const [note, setNote] = useState<string | null>(null)
   const [shake, setShake] = useState(false)
   const [revealing, setRevealing] = useState<number | null>(null)
-  const [showEnd, setShowEnd] = useState(() => !!load(me.id)?.result)
+  const [showEnd, setShowEnd] = useState(() => !!game.result)
   const [now, setNow] = useState(() => Date.now())
   const resumedAt = useRef<number | null>(null)
   const gameRef = useRef(game)
   gameRef.current = game
 
-  const word = game ? upper(game.word) : ''
-  const won = !!game && game.guesses.includes(word)
-  const over = !!game && (won || game.guesses.length >= TRIES)
+  const word = upper(game.word)
+  const won = game.guesses.includes(word)
+  const over = won || game.guesses.length >= TRIES || !!game.result
 
   const persist = useCallback(
     (next: Saved) => {
@@ -67,18 +90,21 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
     [me.id],
   )
 
-  const newGame = useCallback(() => {
-    persist({ word: nextWord(results, me.id, other?.id), guesses: [], elapsed: 0, started: false })
-    resumedAt.current = null
-    setInput('')
-    setShowEnd(false)
-    setRevealing(null)
-  }, [persist, results, me.id, other?.id, setInput])
-
-  // The first game starts once the shared results are in, so it doesn't pick a word already played.
+  // A new day brings a new word, unless a game from yesterday is still being played.
   useEffect(() => {
-    if (!game && ready) newGame()
-  }, [game, ready, newGame])
+    if (game.day !== today && !game.started) persist(fresh(today))
+  }, [today, game.day, game.started, persist])
+
+  // Played already on another device: show how it went there; there is no second try.
+  const playedElsewhere = results.find((r) => r.by === me.id && r.day === game.day)
+  useEffect(() => {
+    const g = gameRef.current
+    if (!playedElsewhere || g.result) return
+    resumedAt.current = null
+    persist({ ...g, guesses: playedElsewhere.rows ?? g.guesses, elapsed: playedElsewhere.ms, started: true, result: playedElsewhere.id })
+    setInput('')
+    setShowEnd(true)
+  }, [playedElsewhere, persist, setInput])
 
   // The clock runs only while the game is on screen: it stops when the app is hidden or left.
   const fold = useCallback(() => {
@@ -115,7 +141,7 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
     const t = setInterval(() => setNow(Date.now()), 500)
     return () => clearInterval(t)
   }, [running])
-  const elapsed = game ? game.elapsed + (resumedAt.current != null ? Math.max(0, now - resumedAt.current) : 0) : 0
+  const elapsed = game.elapsed + (resumedAt.current != null ? Math.max(0, now - resumedAt.current) : 0)
 
   const flash = (text: string) => {
     setNote(text)
@@ -131,6 +157,8 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
       id: uid(),
       game: 'bes-harf',
       word: g.word,
+      day: g.day,
+      rows: guesses,
       by: me.id,
       ms,
       guesses: guesses.length,
@@ -145,7 +173,7 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
 
   const press = (key: string) => {
     const g = gameRef.current
-    if (!g || over || revealing != null) return
+    if (!ready || over || revealing != null) return
     const input = inputRef.current
     if (key === 'ENTER') {
       if ([...input].length < LENGTH) return flash('Beş harf gerekli')
@@ -191,8 +219,6 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  if (!game) return <p className="text-muted">Kelime seçiliyor…</p>
-
   // While a row is turning over, the keyboard waits for it before taking on its colours.
   const settled = revealing == null ? game.guesses : game.guesses.slice(0, revealing)
   const keys = keyMarks(settled, word)
@@ -200,7 +226,18 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
   const mine: GameResult | undefined =
     results.find((r) => r.id === game.result) ??
     (game.result
-      ? { id: game.result, game: 'bes-harf', word: game.word, by: me.id, ms: game.elapsed, guesses: game.guesses.length, won, finishedAt: '' }
+      ? {
+          id: game.result,
+          game: 'bes-harf',
+          word: game.word,
+          day: game.day,
+          rows: game.guesses,
+          by: me.id,
+          ms: game.elapsed,
+          guesses: game.guesses.length,
+          won,
+          finishedAt: '',
+        }
       : undefined)
 
   return (
@@ -262,14 +299,8 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
 
       {over && showEnd ? (
         <div className="pop-in mt-5 w-full">
-          <GameResults word={game.word} won={won} mine={mine} me={me} other={other} results={results} />
-          <button
-            onClick={newGame}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-md bg-accent px-4 py-2.5 font-medium text-accent-ink"
-          >
-            <RotateCcw className="size-4" />
-            Yeni kelime
-          </button>
+          <GameResults day={game.day} word={game.word} won={won} mine={mine} me={me} other={other} results={results} />
+          <NextWord day={game.day} today={today} onStart={() => persist(fresh(today))} />
         </div>
       ) : (
         <div className="mt-5 w-full space-y-1.5 select-none" aria-label="Klavye">
@@ -311,5 +342,31 @@ export function BesHarf({ me, other }: { me: Player; other?: Player }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** When the next word comes: at midnight, the same moment for both of you. */
+function NextWord({ day, today, onStart }: { day: string; today: string; onStart: () => void }) {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
+  if (day !== today)
+    return (
+      <button onClick={onStart} className="mt-4 w-full rounded-md bg-accent px-4 py-2.5 font-medium text-accent-ink">
+        Bugünün kelimesi hazır
+      </button>
+    )
+  const midnight = new Date(now)
+  midnight.setHours(24, 0, 0, 0)
+  const mins = Math.max(1, Math.ceil((midnight.getTime() - now) / 60_000))
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  return (
+    <p className="mt-4 text-center text-sm text-muted">
+      Yeni kelime gece yarısı gelir · {h ? `${h} sa ` : ''}
+      {m} dk sonra
+    </p>
   )
 }

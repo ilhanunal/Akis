@@ -1,6 +1,5 @@
-// "Beş Harf": find a five-letter word in six guesses. After each guess every letter is marked: in the
+// "Beş Harf": one five-letter word a day, the same for both of you, found in six guesses at most. After each guess every letter is marked: in the
 // right place, in the word but elsewhere, or not in the word.
-import type { GameResult } from '../../types'
 import { ALLOWED, ANSWERS } from './words'
 
 export const LENGTH = 5
@@ -59,20 +58,31 @@ export function keyMarks(guesses: string[], word: string) {
 }
 
 /**
- * The next word for `me`. Words the other person has already played come first, oldest first, so you
- * both get the same words and your times can be set side by side; otherwise a random word neither has
- * played (or, once all are played, any word `me` hasn't).
+ * The answers in a fixed shuffled order, the same on every device, so each day has one word for both
+ * of you and no word comes back until all of them have had their day. Changing ANSWERS reshuffles the
+ * order, today's word included: do it, if ever, knowing that.
  */
-export function nextWord(results: GameResult[], me: string, other?: string) {
-  const mine = new Set(results.filter((r) => r.by === me).map((r) => r.word))
-  const theirs = other ? results.filter((r) => r.by === other).map((r) => r.word) : []
-  const waiting = theirs.find((w) => !mine.has(w) && ANSWERS.includes(w))
-  if (waiting) return waiting
-  const played = new Set(results.map((r) => r.word))
-  let pool = ANSWERS.filter((w) => !played.has(w))
-  if (!pool.length) pool = ANSWERS.filter((w) => !mine.has(w))
-  if (!pool.length) pool = ANSWERS
-  return pool[Math.floor(Math.random() * pool.length)]
+const ORDER = (() => {
+  const a = [...ANSWERS]
+  let seed = 0x5eed1e
+  const rand = () => {
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+})()
+
+/** The word of the day `day` ("2026-12-07"), lower case. */
+export function wordOfDay(day: string) {
+  const [y, m, d] = day.split('-').map(Number)
+  const n = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000)
+  return ORDER[((n % ORDER.length) + ORDER.length) % ORDER.length]
 }
 
 /** "48 sn", "1:42", "12:05". */
