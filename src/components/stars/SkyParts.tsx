@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { addDays } from 'date-fns'
 import { Check, Snowflake } from 'lucide-react'
@@ -9,6 +9,14 @@ import { PEOPLE } from '../../lib/cloud/config'
 import { NightSky, SkyExplorer } from './NightSky'
 import { useTodaySpecial } from '../../store/global'
 import { specialLabel } from '../../lib/specialDays'
+import { webglAvailable } from '../beach/support'
+
+// The 3D beach is heavy (three.js), so it loads only on the Stars page and only where WebGL works;
+// elsewhere the flat sky stands in.
+const BeachPreview = lazy(() => import('../beach/Beach').then((m) => ({ default: m.BeachPreview })))
+const BeachExplorer = lazy(() => import('../beach/Beach').then((m) => ({ default: m.BeachExplorer })))
+let canBeach: boolean | undefined
+const beachOk = () => (canBeach ??= webglAvailable())
 
 const gun = (n: number) => `${n} gün`
 
@@ -20,26 +28,34 @@ export function SkyHero({ sky }: { sky: SkyState }) {
   const close = useCallback(() => setExploring(false), [])
   const todaySpecial = useTodaySpecial()
   const special = todaySpecial ? specialLabel(todaySpecial) : undefined
+  const subtitle = `${sky.current.latin}${sky.round > 1 ? ` · ${sky.round}. tur` : ''}`
+  const flat = (
+    <NightSky
+      constellation={sky.current}
+      lit={sky.lit}
+      litToday={sky.litToday}
+      special={special}
+      onExpand={() => setExploring(true)}
+      className="aspect-[4/5] w-full sm:aspect-[16/9]"
+    />
+  )
   return (
     <div className="overflow-hidden rounded-lg">
-      <NightSky
-        constellation={sky.current}
-        lit={sky.lit}
-        litToday={sky.litToday}
-        special={special}
-        onExpand={() => setExploring(true)}
-        className="aspect-[4/5] w-full sm:aspect-[16/9]"
-      />
-      {exploring && (
-        <SkyExplorer
-          constellation={sky.current}
-          lit={sky.lit}
-          litToday={sky.litToday}
-          special={special}
-          subtitle={`${sky.current.latin}${sky.round > 1 ? ` · ${sky.round}. tur` : ''}`}
-          onClose={close}
-        />
+      {beachOk() ? (
+        <Suspense fallback={flat}>
+          <BeachPreview sky={sky} special={special} onOpen={() => setExploring(true)} className="aspect-[4/5] w-full sm:aspect-[16/9]" fallback={flat} />
+        </Suspense>
+      ) : (
+        flat
       )}
+      {exploring &&
+        (beachOk() ? (
+          <Suspense fallback={null}>
+            <BeachExplorer sky={sky} special={special} onClose={close} />
+          </Suspense>
+        ) : (
+          <SkyExplorer constellation={sky.current} lit={sky.lit} litToday={sky.litToday} special={special} subtitle={subtitle} onClose={close} />
+        ))}
       <div className="bg-[#0B0F21] px-5 pb-5 pt-1 text-[#E9ECF5]">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
           <div>
@@ -289,15 +305,25 @@ export function SkyArchive({ sky }: { sky: SkyState }) {
           </li>
         ))}
       </ul>
-      {shown && (
-        <SkyExplorer
-          constellation={shown.constellation}
-          lit={shown.constellation.stars.length}
-          litToday={false}
-          subtitle={`Arşiv · ${fmt(shown.date, 'd MMMM yyyy')}`}
-          onClose={close}
-        />
-      )}
+      {shown &&
+        (beachOk() ? (
+          <Suspense fallback={null}>
+            <BeachExplorer
+              sky={sky}
+              focus={shown.constellation.id}
+              subtitle={`Arşiv · ${shown.constellation.name} · ${fmt(shown.date, 'd MMMM yyyy')}`}
+              onClose={close}
+            />
+          </Suspense>
+        ) : (
+          <SkyExplorer
+            constellation={shown.constellation}
+            lit={shown.constellation.stars.length}
+            litToday={false}
+            subtitle={`Arşiv · ${fmt(shown.date, 'd MMMM yyyy')}`}
+            onClose={close}
+          />
+        ))}
     </>
   )
 }

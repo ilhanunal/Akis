@@ -339,3 +339,104 @@ body {
 #nl-badge-frame {
   display: none !important;
 }
+
+/* ——— The night beach (src/components/beach) ——— */
+.beach-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1.15;
+  color: rgb(233 236 245 / 0.78);
+  text-shadow: 0 1px 6px rgb(0 0 0 / 0.9);
+  will-change: transform;
+  transition: opacity 0.3s;
+}
+.beach-label small {
+  font-size: 10px;
+  opacity: 0.75;
+}
+.beach-label small:empty {
+  display: none;
+}
+.beach-label[data-tone='strong'] {
+  font-family: var(--font-display, serif);
+  font-size: 15px;
+  color: #f3e3b8;
+}
+.beach-label[data-tone='soft'] {
+  opacity: 0.55;
+}
+.beach-label[data-tone='gold'] {
+  color: #f6d58e;
+}
+.beach-label[data-tone='star'] {
+  align-items: flex-start;
+  padding: 0;
+  font-size: 11px;
+  color: rgb(233 236 245 / 0.7);
+}
+.beach-label[data-tone='person'],
+.beach-label[data-tone='person-done'] {
+  padding-bottom: 10px;
+  font-weight: 500;
+}
+.beach-label[data-tone='person-done'] {
+  color: #f3e3b8;
+}
+.beach-lens {
+  background: radial-gradient(circle at 50% 50%, transparent 0, transparent calc(46vmin - 2px), rgb(0 0 0 / 0.94) 46vmin, #000 calc(46vmin + 30px));
+}
+.beach-lens-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 92vmin;
+  height: 92vmin;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 9vmin 1.5vmin rgb(0 0 0 / 0.8),
+    0 0 0 1px rgb(255 255 255 / 0.06);
+}
+.beach-range {
+  height: 24px;
+  appearance: none;
+  background: transparent;
+}
+.beach-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.25);
+}
+.beach-range::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.25);
+}
+.beach-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7.5px;
+  border-radius: 50%;
+  background: #e9d29c;
+}
+.beach-range::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: #e9d29c;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
