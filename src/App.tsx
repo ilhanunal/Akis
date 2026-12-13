@@ -48,6 +48,7 @@ const MessagesPreview = import.meta.env.DEV
   ? lazy(() => import('./views/MessagesPreview').then((m) => ({ default: m.MessagesPreview })))
   : null
 const GamesPreview = import.meta.env.DEV ? lazy(() => import('./views/GamesPreview').then((m) => ({ default: m.GamesPreview }))) : null
+const TavlaPreview = import.meta.env.DEV ? lazy(() => import('./views/TavlaPreview').then((m) => ({ default: m.TavlaPreview }))) : null
 const SkyPreview = import.meta.env.DEV ? lazy(() => import('./views/SkyPreview').then((m) => ({ default: m.SkyPreview }))) : null
 
 function Layout() {
@@ -99,7 +100,7 @@ function StartOnToday() {
       if (sessionStorage.getItem(SESSION)) return
       sessionStorage.setItem(SESSION, '1')
       // A message notification opens the chat; that is where the person meant to go.
-      if (location.pathname === '/mesajlar') return
+      if (location.pathname === '/mesajlar' || location.pathname === '/oyunlar/tavla') return
     } catch {
       return
     }
@@ -124,10 +125,11 @@ export default function App() {
           {cloudEnabled && <Route path="mesajlar" element={<MessagesView />} />}
           <Route path="bahce" element={<Navigate to="/yildizlar" replace />} />
           <Route path="gorseller" element={<ImagesView />} />
-          <Route path="oyunlar" element={<GamesView />} />
+          <Route path="oyunlar/:game?" element={<GamesView />} />
           <Route path="paylas" element={<ShareView />} />
           {SkyPreview && <Route path="onizleme/yildizlar" element={<SkyPreview />} />}
           {GamesPreview && <Route path="onizleme/oyunlar" element={<GamesPreview />} />}
+          {TavlaPreview && <Route path="onizleme/tavla" element={<TavlaPreview />} />}
           {MessagesPreview && <Route path="onizleme/mesajlar" element={<MessagesPreview />} />}
           <Route path="sayfa/:id" element={<PageView />} />
           <Route path="*" element={<TodayView />} />

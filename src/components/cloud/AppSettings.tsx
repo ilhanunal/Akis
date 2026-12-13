@@ -68,6 +68,7 @@ const PREF_LABELS: [keyof PushPrefs, string][] = [
   ['notes', 'Yeni mesaj gelince'],
   ['evening', 'Akşam 21:00 hatırlatması'],
   ['nudges', 'Dürtülünce'],
+  ['games', 'Tavla daveti ve sıra sende'],
 ]
 
 /** Push notifications for this device: switch on or off, and which kinds. */

@@ -23,7 +23,7 @@ export interface PushDevice {
   keys: { p256dh: string; auth: string }
   person: PersonId
   /** `tasks` belonged to the removed shared board; kept so older devices' rows still read. */
-  prefs: { notes: boolean; tasks?: boolean; evening: boolean; nudges?: boolean }
+  prefs: { notes: boolean; tasks?: boolean; evening: boolean; nudges?: boolean; games?: boolean }
   device: string
   createdAt: string
 }

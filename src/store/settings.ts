@@ -11,6 +11,11 @@ interface SettingsState {
   seeded: boolean
   /** Browser spell checking in every text field. Off by default: browsers often check Turkish against an English dictionary. */
   spellcheck: boolean
+  /** Look of the tavla table on this device, and whether the table makes sounds. */
+  tavlaTheme: string
+  tavlaSound: boolean
+  setTavlaTheme: (id: string) => void
+  setTavlaSound: (on: boolean) => void
   setName: (name: string) => void
   setTheme: (theme: Theme) => void
   setSpellcheck: (on: boolean) => void
@@ -24,6 +29,10 @@ export const useSettings = create<SettingsState>()(
       theme: 'fildisi',
       seeded: false,
       spellcheck: false,
+      tavlaTheme: 'ceviz',
+      tavlaSound: true,
+      setTavlaTheme: (tavlaTheme) => set({ tavlaTheme }),
+      setTavlaSound: (tavlaSound) => set({ tavlaSound }),
       setName: (name) => set({ name }),
       setTheme: (theme) => set({ theme }),
       setSpellcheck: (spellcheck) => set({ spellcheck }),

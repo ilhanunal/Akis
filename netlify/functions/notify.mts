@@ -6,6 +6,7 @@ import { asUser, devicesOf, sendTo, type Message } from '../lib/push'
 type Event =
   | { type: 'note'; text: string }
   | { type: 'nudge'; text?: string }
+  | { type: 'tavla'; what: 'invite' | 'join' | 'turn' | 'end'; text?: string }
   | { type: 'test' }
 
 const clip = (s: unknown, n: number) => String(s ?? '').trim().slice(0, n)
@@ -29,7 +30,7 @@ export default async (req: Request) => {
 
   const other = PEOPLE.find((p) => p.id !== me.id)!
   let target: string = other.id
-  let pref: 'notes' | 'nudges' | null
+  let pref: 'notes' | 'nudges' | 'games' | null
   let message: Message
   if (event.type === 'note') {
     pref = 'notes'
@@ -42,6 +43,21 @@ export default async (req: Request) => {
       url: '/',
       tag: 'nudge',
     }
+  } else if (event.type === 'tavla') {
+    pref = 'games'
+    const text = clip(event.text, 120)
+    const url = '/oyunlar/tavla'
+    if (event.what === 'invite')
+      message = {
+        title: `${me.name} seni tavlaya çağırıyor 🎲`,
+        body: `Masa hazır${text ? ` (${text})` : ''}. Gel, zarlar seni bekliyor.`,
+        url,
+        tag: 'tavla',
+      }
+    else if (event.what === 'join') message = { title: `${me.name} masaya oturdu`, body: 'Tavla başladı, ilk zarlar atıldı.', url, tag: 'tavla' }
+    else if (event.what === 'turn') message = { title: 'Tavlada sıra sende', body: text || `${me.name} hamlesini yaptı.`, url, tag: 'tavla' }
+    else if (event.what === 'end') message = { title: 'Tavla bitti', body: text || 'Sonuca bir bak.', url, tag: 'tavla' }
+    else return new Response('Bad request', { status: 400 })
   } else if (event.type === 'test') {
     target = me.id
     pref = null

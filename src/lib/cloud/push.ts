@@ -5,7 +5,7 @@ import { VAPID_PUBLIC_KEY, type PushDevice } from './people'
 import { supabase } from './config'
 
 export type PushPrefs = PushDevice['prefs']
-export const DEFAULT_PREFS: PushPrefs = { notes: true, evening: true, nudges: true }
+export const DEFAULT_PREFS: PushPrefs = { notes: true, evening: true, nudges: true, games: true }
 
 export const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
 
@@ -97,7 +97,11 @@ export async function disablePush(device: PushDevice | null) {
 export type NotifyEvent =
   | { type: 'note'; text: string }
   | { type: 'nudge'; text?: string }
+  | { type: 'tavla'; what: TavlaNotice; text?: string }
   | { type: 'test' }
+
+/** What happened at the tavla table: an invitation, the other sitting down, your turn, the end. */
+export type TavlaNotice = 'invite' | 'join' | 'turn' | 'end'
 
 /**
  * Fire and forget: a failed notification never gets in the way of what the user just did.

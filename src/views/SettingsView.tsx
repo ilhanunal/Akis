@@ -7,6 +7,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Dices,
   Download,
   Monitor,
   Palette,
@@ -29,11 +30,14 @@ import { pushSupported } from '../lib/cloud/push'
 import { useCloud } from '../store/cloud'
 import { useSpecialDays } from '../store/global'
 import { SpecialDaysPanel } from '../components/stars/SpecialDays'
+import { TavlaThemePicker } from '../components/games/tavla/TavlaThemePicker'
+import { tavlaTheme } from '../lib/games/tavlaThemes'
 
 // Settings is a short list of groups; anything with more than one control opens as its own page,
 // like a folder, so the list itself stays calm.
 const SECTIONS = {
   tema: 'Tema',
+  tavla: 'Tavla masası',
   uygulama: 'Telefona yükle',
   bildirimler: 'Bildirimler',
   ozel: 'Özel günler',
@@ -59,6 +63,7 @@ function SettingsHome() {
   const current = THEMES.find((t) => t.id === theme)
   const notifications = useNotificationSummary()
   const specialCount = useSpecialDays().length
+  const tavla = tavlaTheme(useSettings((s) => s.tavlaTheme))
 
   return (
     <div className="mx-auto max-w-2xl space-y-7">
@@ -81,6 +86,13 @@ function SettingsHome() {
       <Group title="Görünüm">
         <FolderRow to="tema" icon={<Palette />} title="Tema" value={current?.name ?? 'Cihaza göre'}>
           <ThemeSwatch id={theme} />
+        </FolderRow>
+        <FolderRow to="tavla" icon={<Dices />} title="Tavla masası" value={tavla.name}>
+          <span className="flex shrink-0 overflow-hidden rounded border border-line" aria-hidden>
+            <span className="size-4" style={{ background: tavla.field }} />
+            <span className="size-4" style={{ background: tavla.light.base }} />
+            <span className="size-4" style={{ background: tavla.dark.base }} />
+          </span>
         </FolderRow>
         <button
           role="switch"
@@ -138,6 +150,7 @@ function SectionPage({ section }: { section: Section }) {
       </button>
       <PageHeader title={SECTIONS[section]} />
       {section === 'tema' && <ThemePicker />}
+      {section === 'tavla' && <TavlaThemePicker />}
       {section === 'uygulama' && (
         <Card>
           <InstallPanel />

@@ -3,14 +3,15 @@ import { create } from 'zustand'
 import type { ActivityEvent, Answer, GameResult, Message, SpecialDay } from '../types'
 import { dayKey } from '../lib/dates'
 import { specialToday, type TodaySpecial } from '../lib/specialDays'
+import type { TavlaMatch } from '../lib/games/tavlaMatch'
 
-export type GlobalKind = 'event' | 'note' | 'answer' | 'special' | 'game'
+export type GlobalKind = 'event' | 'note' | 'answer' | 'special' | 'game' | 'tavla'
 
 export interface GlobalRow {
   id: string
   workspace: string
   kind: GlobalKind
-  data: ActivityEvent | Message | Answer | SpecialDay | GameResult
+  data: ActivityEvent | Message | Answer | SpecialDay | GameResult | TavlaMatch
 }
 
 // Data read across workspaces, kept apart from the open workspace's stores: both people's history
@@ -113,6 +114,19 @@ export function useGameResults() {
         .filter((r) => r.kind === 'game')
         .map((r) => r.data as GameResult)
         .sort((a, b) => a.finishedAt.localeCompare(b.finishedAt)),
+    [rows],
+  )
+}
+
+/** Every tavla table, open or finished, oldest first. */
+export function useTavlaMatches() {
+  const rows = useGlobal((s) => s.rows)
+  return useMemo(
+    () =>
+      Object.values(rows)
+        .filter((r) => r.kind === 'tavla')
+        .map((r) => r.data as TavlaMatch)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     [rows],
   )
 }

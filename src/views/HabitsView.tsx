@@ -61,6 +61,9 @@ type Mode = 'count' | 'days'
 function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
   const addHabit = useHabits((s) => s.addHabit)
   const updateHabit = useHabits((s) => s.updateHabit)
+  const deleteHabit = useHabits((s) => s.deleteHabit)
+  const toast = useUI((s) => s.toast)
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const [name, setName] = useState(habit?.name ?? '')
   const [icon, setIcon] = useState(habit?.icon ?? HABIT_ICONS[0])
   const [color, setColor] = useState(habit?.color ?? HABIT_COLORS[0])
@@ -184,7 +187,37 @@ function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
       )}
       {habit && <p className="-mt-3 mb-5 text-xs text-faint">Geçmiş işaretler olduğu gibi kalır.</p>}
 
-      <div className="flex justify-end gap-2">
+      {confirmDelete && habit ? (
+        <div role="alertdialog" aria-label="Silme onayı" className="rounded-lg bg-danger-soft p-3">
+          <p className="text-sm">
+            <span className="font-medium">"{habit.name}"</span> ve tüm geçmiş işaretleri silinsin mi? Bu geri alınamaz.
+          </p>
+          <div className="mt-3 flex justify-end gap-2">
+            <button onClick={() => setConfirmDelete(false)} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-surface">
+              Vazgeç
+            </button>
+            <button
+              onClick={() => {
+                deleteHabit(habit.id)
+                toast(`"${habit.name}" silindi`)
+                onClose()
+              }}
+              className="rounded-lg bg-danger px-3 py-2 text-sm font-medium text-white"
+            >
+              Evet, sil
+            </button>
+          </div>
+        </div>
+      ) : (
+      <div className="flex items-center justify-end gap-2">
+        {habit && (
+          <button
+            onClick={() => setConfirmDelete(true)}
+            className="mr-auto flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm text-danger hover:bg-danger-soft"
+          >
+            <Trash2 className="size-4" /> Sil
+          </button>
+        )}
         <button onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-muted hover:bg-sunken">
           Vazgeç
         </button>
@@ -196,6 +229,7 @@ function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
           {habit ? 'Kaydet' : 'Alışkanlığı ekle'}
         </button>
       </div>
+      )}
     </Modal>
   )
 }
@@ -261,6 +295,7 @@ function HabitCard({ habit: h, days, onEdit }: { habit: Habit; days: Date[]; onE
         <span className="shrink-0 text-xs tabular-nums text-muted">
           {count}/{target}
         </span>
+        <Pencil className="size-4 shrink-0 text-faint" aria-label="Düzenle ya da sil" />
       </button>
       <div className="mt-3 grid grid-cols-7 gap-1">
         {days.map((d) => (
@@ -419,6 +454,7 @@ export function HabitsView() {
           </div>
           )}
 
+          <p className="mt-2 text-xs text-muted md:hidden">Düzenlemek ya da silmek için alışkanlığın adına dokun.</p>
           <p className="mt-2 text-xs text-muted max-md:hidden">
             Yalnızca bugünün kutusu işaretlenebilir; haftalık hedefi dolan ya da bugün planda olmayan alışkanlık işaretlenmez.
             Ayarları değiştirmek için alışkanlığın adına tıkla.
